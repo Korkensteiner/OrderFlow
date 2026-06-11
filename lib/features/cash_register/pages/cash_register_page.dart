@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../features/products/repositories/product_repository.dart';
 import '../../../shared/constants/routes.dart';
 import '../../../shared/models/order_item.dart';
 import '../../../shared/models/product.dart';
+import '../../orders/repositories/order_repository.dart';
+import '../../products/repositories/product_repository.dart';
 import '../widgets/cart_summary.dart';
 import '../widgets/payment_panel.dart';
 import '../widgets/product_grid.dart';
@@ -17,6 +18,7 @@ class CashRegisterPage extends StatefulWidget {
 
 class _CashRegisterPageState extends State<CashRegisterPage> {
   final _repository = ProductRepository();
+  final _orderRepository = OrderRepository();
   final List<OrderItem> _items = [];
   List<Product> _products = const [];
 
@@ -48,7 +50,13 @@ class _CashRegisterPageState extends State<CashRegisterPage> {
     });
   }
 
-  void _checkout() {
+  Future<void> _checkout() async {
+    final items = List<OrderItem>.unmodifiable(_items);
+    final paidCents = _totalCents;
+    await _orderRepository.createOrder(items: items, paidCents: paidCents);
+    if (!mounted) {
+      return;
+    }
     setState(_items.clear);
     ScaffoldMessenger.of(
       context,
@@ -100,7 +108,9 @@ class _CashRegisterPageState extends State<CashRegisterPage> {
                   PaymentPanel(
                     totalCents: _totalCents,
                     canCheckout: _items.isNotEmpty,
-                    onCheckout: _checkout,
+                    onCheckout: () {
+                      _checkout();
+                    },
                   ),
                 ],
               ),

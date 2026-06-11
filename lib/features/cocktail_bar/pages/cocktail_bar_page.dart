@@ -2,39 +2,35 @@ import 'package:flutter/material.dart';
 
 import '../../../shared/enums/order_status.dart';
 import '../../../shared/models/order.dart';
-import '../../../shared/models/order_item.dart';
-import '../../../shared/models/product.dart';
-import '../../../shared/enums/product_category.dart';
+import '../../orders/repositories/order_repository.dart';
 import '../widgets/order_status_column.dart';
 
-class CocktailBarPage extends StatelessWidget {
+class CocktailBarPage extends StatefulWidget {
   const CocktailBarPage({super.key});
 
-  List<Order> get _demoOrders {
-    const product = Product(
-      id: 'spritz',
-      name: 'Spritz',
-      priceCents: 600,
-      category: ProductCategory.getraenk,
-    );
-    return [
-      Order(
-        id: '1001',
-        createdAt: DateTime.now(),
-        items: const [OrderItem(product: product)],
-      ),
-      Order(
-        id: '1002',
-        createdAt: DateTime.now(),
-        items: const [OrderItem(product: product, quantity: 2)],
-        status: OrderStatus.inArbeit,
-      ),
-    ];
+  @override
+  State<CocktailBarPage> createState() => _CocktailBarPageState();
+}
+
+class _CocktailBarPageState extends State<CocktailBarPage> {
+  final _repository = OrderRepository();
+  List<Order> _orders = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOrders();
+  }
+
+  Future<void> _loadOrders() async {
+    final orders = await _repository.loadOrders();
+    if (mounted) {
+      setState(() => _orders = orders);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final orders = _demoOrders;
     return Scaffold(
       appBar: AppBar(title: const Text('Bar')),
       body: Padding(
@@ -45,7 +41,7 @@ class CocktailBarPage extends StatelessWidget {
             for (final status in OrderStatus.values) ...[
               OrderStatusColumn(
                 status: status,
-                orders: orders
+                orders: _orders
                     .where((order) => order.status == status)
                     .toList(),
               ),

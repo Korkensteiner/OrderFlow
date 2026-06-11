@@ -1,8 +1,15 @@
+import '../../../core/database/database_service.dart';
+import '../../../core/database/database_tables.dart';
 import '../../../shared/enums/product_category.dart';
 import '../../../shared/models/product.dart';
 
 class ProductRepository {
-  final List<Product> _products = [
+  ProductRepository({DatabaseService? database})
+    : _database = database ?? DatabaseService();
+
+  final DatabaseService _database;
+
+  static final List<Product> _seedProducts = [
     const Product(
       id: 'cola',
       name: 'Cola',
@@ -23,14 +30,30 @@ class ProductRepository {
     ),
   ];
 
-  Future<List<Product>> loadProducts() async => List.unmodifiable(_products);
+  Future<List<Product>> loadProducts() async {
+    await _ensureSeedProducts();
+    final rows = await _database.query(
+      DatabaseTables.products,
+      orderBy: 'category ASC, name ASC',
+    );
+    return List.unmodifiable(rows.map(Product.fromDatabase));
+  }
 
   Future<void> saveProduct(Product product) async {
-    final index = _products.indexWhere((entry) => entry.id == product.id);
-    if (index == -1) {
-      _products.add(product);
-    } else {
-      _products[index] = product;
+    await _database.insert(DatabaseTables.products, product.toDatabase());
+  }
+
+  Future<void> _ensureSeedProducts() async {
+    final rows = await _database.query(DatabaseTables.products, limit: 1);
+    if (rows.isNotEmpty) {
+      return;
     }
+
+    final db = await _database.open();
+    await db.transaction((txn) async {
+      for (final product in _seedProducts) {
+        await txn.insert(DatabaseTables.products, product.toDatabase());
+      }
+    });
   }
 }
