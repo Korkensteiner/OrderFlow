@@ -32,6 +32,13 @@ class CashRegisterPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Zurueck',
+          onPressed: () {
+            Navigator.pushReplacementNamed(context, Routes.roleSelection);
+          },
+          icon: const Icon(Icons.arrow_back),
+        ),
         title: const Text('Orderflow Kasse'),
         actions: [
           IconButton(

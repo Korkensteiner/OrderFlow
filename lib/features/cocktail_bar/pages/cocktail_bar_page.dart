@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/constants/routes.dart';
 import '../../../shared/enums/order_status.dart';
 import '../../orders/providers/order_provider.dart';
 import '../widgets/order_status_column.dart';
@@ -13,7 +14,16 @@ class CocktailBarPage extends StatelessWidget {
     final orders = context.watch<OrderProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Bar')),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Zurueck',
+          onPressed: () {
+            Navigator.pushReplacementNamed(context, Routes.roleSelection);
+          },
+          icon: const Icon(Icons.arrow_back),
+        ),
+        title: const Text('Bar'),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
