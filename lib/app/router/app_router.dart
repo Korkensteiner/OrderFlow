@@ -4,15 +4,17 @@ import '../../features/cash_register/pages/cash_register_page.dart';
 import '../../features/cocktail_bar/pages/cocktail_bar_page.dart';
 import '../../features/products/pages/product_admin_page.dart';
 import '../../features/revenue/pages/revenue_page.dart';
+import '../../features/role_selection/pages/role_selection_page.dart';
 import '../../features/settings/pages/settings_page.dart';
 import '../../shared/constants/routes.dart';
 
 class AppRouter {
   const AppRouter._();
 
-  static const initialRoute = Routes.cashRegister;
+  static const initialRoute = Routes.roleSelection;
 
   static Map<String, WidgetBuilder> get routes => {
+    Routes.roleSelection: (_) => const RoleSelectionPage(),
     Routes.cashRegister: (_) => const CashRegisterPage(),
     Routes.cocktailBar: (_) => const CocktailBarPage(),
     Routes.products: (_) => const ProductAdminPage(),
