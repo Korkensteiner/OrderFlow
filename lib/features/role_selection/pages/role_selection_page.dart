@@ -14,14 +14,19 @@ class RoleSelectionPage extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(10),
               child: AppCard(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Image.asset(
+                      'assets/images/orderflow_logo.png',
+                      height: 160,
+                      fit: BoxFit.contain,
+                    ),
                     Text(
-                      'Arbeitsbereich auswählen',
+                      'Arbeitsbereich auswaehlen',
                       style: Theme.of(context).textTheme.headlineSmall,
                       textAlign: TextAlign.center,
                     ),
@@ -31,27 +36,32 @@ class RoleSelectionPage extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodyMedium,
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 24),
-                    FilledButton.icon(
-                      onPressed: () {
-                        Navigator.pushReplacementNamed(
-                          context,
-                          Routes.cashRegister,
-                        );
-                      },
-                      icon: const Icon(Icons.point_of_sale_outlined),
-                      label: const Text('Kassa'),
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton.tonalIcon(
-                      onPressed: () {
-                        Navigator.pushReplacementNamed(
-                          context,
-                          Routes.cocktailBar,
-                        );
-                      },
-                      icon: const Icon(Icons.local_bar_outlined),
-                      label: const Text('Bar'),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: () {
+                            Navigator.pushReplacementNamed(
+                              context,
+                              Routes.cashRegister,
+                            );
+                          },
+                          icon: const Icon(Icons.point_of_sale_outlined),
+                          label: const Text('Kassa'),
+                        ),
+                        const SizedBox(width: 12),
+                        FilledButton.tonalIcon(
+                          onPressed: () {
+                            Navigator.pushReplacementNamed(
+                              context,
+                              Routes.cocktailBar,
+                            );
+                          },
+                          icon: const Icon(Icons.local_bar_outlined),
+                          label: const Text('Bar'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
