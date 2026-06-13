@@ -7,7 +7,7 @@ class RevenueRepository {
 
   Future<RevenueSummary> summarize(List<Order> orders) async {
     final finished = orders.where(
-      (order) => order.status == OrderStatus.fertig,
+      (order) => order.status == OrderStatus.finished,
     );
     return RevenueSummary(
       orderCount: finished.length,

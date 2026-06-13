@@ -6,7 +6,7 @@ class Order {
     required this.id,
     required this.createdAt,
     required this.items,
-    this.status = OrderStatus.neu,
+    this.status = OrderStatus.newIn,
     this.paidCents = 0,
     this.tipCents = 0,
   });

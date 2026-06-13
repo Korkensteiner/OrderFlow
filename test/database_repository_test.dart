@@ -91,7 +91,7 @@ void main() {
 
     var orders = await orderRepository.loadOrders();
     var savedOrder = orders.singleWhere((order) => order.id == createdOrder.id);
-    expect(savedOrder.status, OrderStatus.neu);
+    expect(savedOrder.status, OrderStatus.newIn);
     expect(savedOrder.totalCents, 600);
     expect(savedOrder.paidCents, 700);
     expect(savedOrder.changeCents, 100);
@@ -101,11 +101,11 @@ void main() {
     expect(savedOrder.items.single.product.name, 'Espresso');
     expect(savedOrder.items.single.quantity, 2);
 
-    await orderRepository.updateStatus(createdOrder.id, OrderStatus.fertig);
+    await orderRepository.updateStatus(createdOrder.id, OrderStatus.finished);
 
     orders = await orderRepository.loadOrders();
     savedOrder = orders.singleWhere((order) => order.id == createdOrder.id);
-    expect(savedOrder.status, OrderStatus.fertig);
+    expect(savedOrder.status, OrderStatus.finished);
   });
 
   test('summarizes persisted finished order revenue', () async {
@@ -126,7 +126,7 @@ void main() {
       paidCents: 1200,
       tipCents: 150,
     );
-    await orderRepository.updateStatus(finishedOrder.id, OrderStatus.fertig);
+    await orderRepository.updateStatus(finishedOrder.id, OrderStatus.finished);
     await orderRepository.createOrder(
       items: const [OrderItem(product: product)],
       paidCents: 600,

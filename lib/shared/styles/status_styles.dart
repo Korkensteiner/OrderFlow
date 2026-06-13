@@ -7,10 +7,10 @@ class StatusStyles {
 
   static Color color(OrderStatus status) {
     return switch (status) {
-      OrderStatus.neu => Colors.blue,
-      OrderStatus.inArbeit => Colors.orange,
-      OrderStatus.spaeter => Colors.purple,
-      OrderStatus.fertig => Colors.green,
+      OrderStatus.newIn => Colors.blue,
+      OrderStatus.inWork => Colors.orange,
+      OrderStatus.later => Colors.purple,
+      OrderStatus.finished => Colors.green,
     };
   }
 }
