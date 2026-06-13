@@ -1,63 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../shared/constants/routes.dart';
-import '../../../shared/models/order_item.dart';
-import '../../../shared/models/product.dart';
-import '../../orders/repositories/order_repository.dart';
-import '../../products/repositories/product_repository.dart';
+import '../../orders/providers/order_provider.dart';
+import '../../products/providers/product_provider.dart';
+import '../providers/cart_provider.dart';
 import '../widgets/cart_summary.dart';
 import '../widgets/payment_panel.dart';
 import '../widgets/product_grid.dart';
 
-class CashRegisterPage extends StatefulWidget {
+class CashRegisterPage extends StatelessWidget {
   const CashRegisterPage({super.key});
 
-  @override
-  State<CashRegisterPage> createState() => _CashRegisterPageState();
-}
-
-class _CashRegisterPageState extends State<CashRegisterPage> {
-  final _repository = ProductRepository();
-  final _orderRepository = OrderRepository();
-  final List<OrderItem> _items = [];
-  List<Product> _products = const [];
-
-  int get _totalCents => _items.fold(0, (sum, item) => sum + item.totalCents);
-
-  @override
-  void initState() {
-    super.initState();
-    _loadProducts();
-  }
-
-  Future<void> _loadProducts() async {
-    final products = await _repository.loadProducts();
-    if (mounted) {
-      setState(() => _products = products);
-    }
-  }
-
-  void _addProduct(Product product) {
-    setState(() {
-      final index = _items.indexWhere((item) => item.product.id == product.id);
-      if (index == -1) {
-        _items.add(OrderItem(product: product));
-      } else {
-        _items[index] = _items[index].copyWith(
-          quantity: _items[index].quantity + 1,
-        );
-      }
-    });
-  }
-
-  Future<void> _checkout() async {
-    final items = List<OrderItem>.unmodifiable(_items);
-    final paidCents = _totalCents;
-    await _orderRepository.createOrder(items: items, paidCents: paidCents);
-    if (!mounted) {
+  Future<void> _checkout(BuildContext context) async {
+    final cart = context.read<CartProvider>();
+    final orderProvider = context.read<OrderProvider>();
+    await orderProvider.create(cart.items, cart.totalCents);
+    cart.clear();
+    if (!context.mounted) {
       return;
     }
-    setState(_items.clear);
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Auftrag wurde erfasst.')));
@@ -65,6 +27,9 @@ class _CashRegisterPageState extends State<CashRegisterPage> {
 
   @override
   Widget build(BuildContext context) {
+    final products = context.watch<ProductProvider>().products;
+    final cart = context.watch<CartProvider>();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Orderflow Kasse'),
@@ -96,20 +61,23 @@ class _CashRegisterPageState extends State<CashRegisterPage> {
           final wide = constraints.maxWidth >= 900;
           final content = [
             Expanded(
-              child: ProductGrid(products: _products, onSelected: _addProduct),
+              child: ProductGrid(
+                products: products,
+                onSelected: context.read<CartProvider>().addProduct,
+              ),
             ),
             const SizedBox(width: 16, height: 16),
             SizedBox(
               width: wide ? 320 : double.infinity,
               child: Column(
                 children: [
-                  CartSummary(items: _items, totalCents: _totalCents),
+                  CartSummary(items: cart.items, totalCents: cart.totalCents),
                   const SizedBox(height: 16),
                   PaymentPanel(
-                    totalCents: _totalCents,
-                    canCheckout: _items.isNotEmpty,
+                    totalCents: cart.totalCents,
+                    canCheckout: cart.items.isNotEmpty,
                     onCheckout: () {
-                      _checkout();
+                      _checkout(context);
                     },
                   ),
                 ],

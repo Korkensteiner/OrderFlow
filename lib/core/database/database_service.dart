@@ -1,14 +1,19 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as path;
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite/sqflite.dart' as sqflite;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' as ffi;
 
 import 'database_migrations.dart';
 
 class DatabaseService {
   factory DatabaseService() => instance;
 
-  DatabaseService._() : _databasePath = null;
+  DatabaseService._() : _databasePath = null, _useFfi = false;
 
-  DatabaseService.inMemory() : _databasePath = inMemoryDatabasePath;
+  DatabaseService.inMemory()
+    : _databasePath = ffi.inMemoryDatabasePath,
+      _useFfi = true;
 
   static final DatabaseService instance = DatabaseService._();
 
@@ -16,10 +21,11 @@ class DatabaseService {
   static var _isFfiInitialized = false;
 
   final String? _databasePath;
-  Database? _database;
+  final bool _useFfi;
+  sqflite.Database? _database;
 
   bool get isOpen => _database?.isOpen ?? false;
-  Database get database {
+  sqflite.Database get database {
     final db = _database;
     if (db == null || !db.isOpen) {
       throw StateError('Database is not open. Call open() first.');
@@ -27,24 +33,20 @@ class DatabaseService {
     return db;
   }
 
-  Future<Database> open() async {
+  Future<sqflite.Database> open() async {
     final existing = _database;
     if (existing != null && existing.isOpen) {
       return existing;
     }
 
-    if (!_isFfiInitialized) {
-      sqfliteFfiInit();
-      databaseFactory = databaseFactoryFfi;
-      _isFfiInitialized = true;
-    }
+    final factory = _databaseFactory;
 
-    final databasesPath = await databaseFactory.getDatabasesPath();
+    final databasesPath = await factory.getDatabasesPath();
     final databasePath =
         _databasePath ?? path.join(databasesPath, _databaseName);
-    _database = await databaseFactory.openDatabase(
+    _database = await factory.openDatabase(
       databasePath,
-      options: OpenDatabaseOptions(
+      options: sqflite.OpenDatabaseOptions(
         version: DatabaseMigrations.currentVersion,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
@@ -61,6 +63,19 @@ class DatabaseService {
     return _database!;
   }
 
+  sqflite.DatabaseFactory get _databaseFactory {
+    if (!_useFfi &&
+        (Platform.isAndroid || Platform.isIOS || Platform.isMacOS)) {
+      return sqflite.databaseFactory;
+    }
+
+    if (!_isFfiInitialized) {
+      ffi.sqfliteFfiInit();
+      _isFfiInitialized = true;
+    }
+    return ffi.databaseFactoryFfi;
+  }
+
   Future<void> close() async {
     await _database?.close();
     _database = null;
@@ -71,7 +86,7 @@ class DatabaseService {
     return db.insert(
       table,
       values,
-      conflictAlgorithm: ConflictAlgorithm.replace,
+      conflictAlgorithm: sqflite.ConflictAlgorithm.replace,
     );
   }
 
@@ -121,7 +136,9 @@ class DatabaseService {
     );
   }
 
-  Future<T> transaction<T>(Future<T> Function(Transaction txn) action) async {
+  Future<T> transaction<T>(
+    Future<T> Function(sqflite.Transaction txn) action,
+  ) async {
     final db = await open();
     return db.transaction(action);
   }

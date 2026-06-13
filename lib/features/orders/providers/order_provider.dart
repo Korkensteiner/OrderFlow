@@ -13,6 +13,9 @@ class OrderProvider extends ChangeNotifier {
   List<Order> _orders = const [];
 
   List<Order> get orders => _orders;
+  List<Order> byStatus(OrderStatus status) {
+    return _orders.where((order) => order.status == status).toList();
+  }
 
   Future<void> load() async {
     _orders = await _repository.loadOrders();

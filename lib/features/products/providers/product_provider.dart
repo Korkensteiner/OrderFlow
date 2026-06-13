@@ -19,6 +19,6 @@ class ProductProvider extends ChangeNotifier {
 
   Future<void> save(Product product) async {
     await _repository.saveProduct(product);
-    loadProducts();
+    await loadProducts();
   }
 }
