@@ -45,19 +45,20 @@ void main() {
     );
   });
 
-  test('loads seed products and persists product changes', () async {
+  test('loads test products and persists product changes', () async {
     final repository = ProductRepository(database: database);
 
-    final seededProducts = await repository.loadProducts();
-    expect(seededProducts.map((product) => product.id), contains('cola'));
-    expect(seededProducts.map((product) => product.id), contains('spritz'));
-    expect(seededProducts.map((product) => product.id), contains('toast'));
+    await repository.loadTestProducts();
+    final testProducts = await repository.loadProducts();
+    expect(testProducts.map((product) => product.id), contains('cola'));
+    expect(testProducts.map((product) => product.id), contains('spritz'));
+    expect(testProducts.map((product) => product.id), contains('toast'));
 
     const product = Product(
       id: 'water',
       name: 'Wasser',
       priceCents: 200,
-      category: ProductCategory.alkoholfrei,
+      category: ProductCategory.alcoholFree,
     );
     await repository.saveProduct(product);
 
@@ -65,7 +66,7 @@ void main() {
     final savedProduct = products.singleWhere((entry) => entry.id == 'water');
     expect(savedProduct.name, 'Wasser');
     expect(savedProduct.priceCents, 200);
-    expect(savedProduct.category, ProductCategory.alkoholfrei);
+    expect(savedProduct.category, ProductCategory.alcoholFree);
     expect(savedProduct.isActive, isTrue);
     expect(savedProduct.createdAt, isNotNull);
   });
@@ -78,7 +79,7 @@ void main() {
       id: 'espresso',
       name: 'Espresso',
       priceCents: 300,
-      category: ProductCategory.getraenk,
+      category: ProductCategory.drink,
     );
     await productRepository.saveProduct(product);
 
@@ -116,7 +117,7 @@ void main() {
       id: 'spritz-test',
       name: 'Spritz',
       priceCents: 600,
-      category: ProductCategory.getraenk,
+      category: ProductCategory.drink,
     );
     await productRepository.saveProduct(product);
 

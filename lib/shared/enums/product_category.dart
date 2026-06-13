@@ -1,7 +1,7 @@
 enum ProductCategory {
-  getraenk('Getraenk'),
-  essen('Essen'),
-  alkoholfrei('Alkoholfrei');
+  drink('Getraenk'),
+  food('Essen'),
+  alcoholFree('Alkoholfrei');
 
   const ProductCategory(this.label);
   final String label;
