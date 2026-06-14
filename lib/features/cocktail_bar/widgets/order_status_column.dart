@@ -9,10 +9,12 @@ class OrderStatusColumn extends StatelessWidget {
     super.key,
     required this.status,
     required this.orders,
+    required this.onStatusChanged,
   });
 
   final OrderStatus status;
   final List<Order> orders;
+  final void Function(Order order, OrderStatus status) onStatusChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -26,8 +28,13 @@ class OrderStatusColumn extends StatelessWidget {
             child: ListView.separated(
               itemCount: orders.length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) =>
-                  BarOrderCard(order: orders[index]),
+              itemBuilder: (context, index) {
+                final order = orders[index];
+                return BarOrderCard(
+                  order: order,
+                  onStatusChanged: (status) => onStatusChanged(order, status),
+                );
+              },
             ),
           ),
         ],

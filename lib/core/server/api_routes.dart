@@ -1,9 +1,9 @@
-import '../../shared/constants/server_constants.dart';
-
 class ApiRoutes {
   const ApiRoutes._();
 
-  static const products = '${ServerConstants.apiPrefix}/products';
-  static const orders = '${ServerConstants.apiPrefix}/orders';
-  static const revenue = '${ServerConstants.apiPrefix}/revenue';
+  static const products = '/products';
+  static const orders = '/orders';
+  static const revenue = '/revenue';
+
+  static String orderStatus(String orderId) => '$orders/$orderId/status';
 }

@@ -72,6 +72,23 @@ void main() {
     expect(savedProduct.isActive, isFalse);
   });
 
+  test('does not replace existing products when loading seed data', () async {
+    const customCola = Product(
+      id: 'cola',
+      name: 'Cola Gross',
+      priceCents: 400,
+      category: ProductCategory.alcoholFree,
+    );
+
+    await repository.saveProduct(customCola);
+    await repository.loadTestProducts();
+
+    final products = await repository.loadProducts();
+    final savedProduct = products.singleWhere((entry) => entry.id == 'cola');
+    expect(savedProduct.name, 'Cola Gross');
+    expect(savedProduct.priceCents, 400);
+  });
+
   test('loads products sorted by category and name', () async {
     await repository.saveProduct(
       const Product(

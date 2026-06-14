@@ -1,11 +1,39 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import '../../shared/dto/websocket_event.dart';
 
 class WebsocketClient {
-  final _events = <WebsocketEvent>[];
+  WebSocket? _socket;
+  final _controller = StreamController<WebsocketEvent>.broadcast();
 
-  Stream<WebsocketEvent> get events => Stream.fromIterable(_events);
+  Stream<WebsocketEvent> get events => _controller.stream;
 
-  void addMockEvent(WebsocketEvent event) {
-    _events.add(event);
+  Future<void> connect(String url) async {
+    await close();
+    _socket = await WebSocket.connect(url);
+    _socket!.listen(
+      (message) {
+        final decoded = Map<String, Object?>.from(
+          jsonDecode(message as String) as Map,
+        );
+        _controller.add(WebsocketEvent.fromJson(decoded));
+      },
+      onError: _controller.addError,
+      onDone: () {
+        _socket = null;
+      },
+    );
+  }
+
+  Future<void> close() async {
+    await _socket?.close();
+    _socket = null;
+  }
+
+  Future<void> dispose() async {
+    await close();
+    await _controller.close();
   }
 }

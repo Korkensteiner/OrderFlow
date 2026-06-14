@@ -1,8 +1,36 @@
 import '../models/order_item.dart';
 
 class CreateOrderRequest {
-  const CreateOrderRequest({required this.items, required this.paidCents});
+  const CreateOrderRequest({
+    required this.items,
+    required this.paidCents,
+    this.tipCents = 0,
+  });
 
   final List<OrderItem> items;
   final int paidCents;
+  final int tipCents;
+
+  factory CreateOrderRequest.fromJson(Map<String, Object?> json) {
+    final rawItems = json['items'] as List;
+    return CreateOrderRequest(
+      items: rawItems
+          .map(
+            (item) => OrderItem.fromJson(
+              Map<String, Object?>.from(item as Map),
+            ),
+          )
+          .toList(growable: false),
+      paidCents: json['paidCents'] as int,
+      tipCents: json['tipCents'] as int? ?? 0,
+    );
+  }
+
+  Map<String, Object?> toJson() {
+    return {
+      'items': items.map((item) => item.toJson()).toList(growable: false),
+      'paidCents': paidCents,
+      'tipCents': tipCents,
+    };
+  }
 }

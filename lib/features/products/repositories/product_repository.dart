@@ -1,3 +1,5 @@
+import 'package:sqflite/sqflite.dart' as sqflite;
+
 import '../../../core/database/database_service.dart';
 import '../../../core/database/database_tables.dart';
 import '../../../shared/enums/product_category.dart';
@@ -45,7 +47,11 @@ class ProductRepository {
   Future<void> loadTestProducts() async {
     await _database.transaction((txn) async {
       for (final product in _testProducts) {
-        await txn.insert(DatabaseTables.products, product.toDatabase());
+        await txn.insert(
+          DatabaseTables.products,
+          product.toDatabase(),
+          conflictAlgorithm: sqflite.ConflictAlgorithm.ignore,
+        );
       }
     });
   }

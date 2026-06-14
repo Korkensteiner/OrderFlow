@@ -28,6 +28,18 @@ class Product {
     );
   }
 
+  factory Product.fromJson(Map<String, Object?> json) {
+    final createdAtValue = json['createdAt'] as String?;
+    return Product(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      priceCents: json['priceCents'] as int,
+      category: ProductCategory.values.byName(json['category'] as String),
+      isActive: json['isActive'] as bool? ?? true,
+      createdAt: createdAtValue == null ? null : DateTime.parse(createdAtValue),
+    );
+  }
+
   Map<String, Object?> toDatabase() {
     return {
       'id': id,
@@ -36,6 +48,17 @@ class Product {
       'category': category.name,
       'active': isActive ? 1 : 0,
       'created_at': (createdAt ?? DateTime.now()).toIso8601String(),
+    };
+  }
+
+  Map<String, Object?> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'priceCents': priceCents,
+      'category': category.name,
+      'isActive': isActive,
+      'createdAt': createdAt?.toIso8601String(),
     };
   }
 

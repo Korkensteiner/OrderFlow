@@ -11,6 +11,7 @@ class ProductProvider extends ChangeNotifier {
   List<Product> _products = const [];
 
   List<Product> get products => _products;
+  ProductRepository get repository => _requireRepository();
 
   void initialize(ProductRepository repository) {
     _repository = repository;

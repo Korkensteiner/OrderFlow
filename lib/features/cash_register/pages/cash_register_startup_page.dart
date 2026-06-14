@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/database/database_service.dart';
+import '../../../core/server/local_server.dart';
 import '../../../shared/constants/routes.dart';
 import '../../orders/providers/order_provider.dart';
 import '../../orders/repositories/order_repository.dart';
@@ -47,11 +49,19 @@ class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
         orderProvider.initialize(OrderRepository(database: database));
       });
       await _runStep('Produkte werden geladen...', 0.8, () {
-        productProvider.loadTestProducts(); //TODO REMOVE in PROD
-        return productProvider.loadProducts();
+        return productProvider.loadTestProducts().then((_) {
+          return productProvider.loadProducts();
+        });
       });
       await _runStep('Auftraege werden geladen...', 0.95, () {
         return orderProvider.load();
+      });
+      await _runStep('Lokaler Server wird gestartet...', 1, () {
+        return LocalServer().start(
+          productRepository: productProvider.repository,
+          orderRepository: orderProvider.repository,
+          onOrdersChanged: orderProvider.load,
+        );
       });
 
       if (!mounted) {
@@ -69,12 +79,14 @@ class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
         return;
       }
       Navigator.pushReplacementNamed(context, Routes.cashRegister);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Cash register startup failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
       if (!mounted) {
         return;
       }
       setState(() {
-        _message = 'System konnte nicht gestartet werden.';
+        _message = 'System konnte nicht gestartet werden: $error';
         _progress = 0;
         _hasError = true;
       });

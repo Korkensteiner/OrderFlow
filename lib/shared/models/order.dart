@@ -26,6 +26,39 @@ class Order {
     return change < 0 ? 0 : change;
   }
 
+  factory Order.fromJson(Map<String, Object?> json) {
+    final rawItems = json['items'] as List;
+    return Order(
+      id: json['id'] as String,
+      dailyNumber: json['dailyNumber'] as int,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      items: rawItems
+          .map(
+            (item) => OrderItem.fromJson(
+              Map<String, Object?>.from(item as Map),
+            ),
+          )
+          .toList(growable: false),
+      status: OrderStatus.values.byName(json['status'] as String),
+      paidCents: json['paidCents'] as int? ?? 0,
+      tipCents: json['tipCents'] as int? ?? 0,
+    );
+  }
+
+  Map<String, Object?> toJson() {
+    return {
+      'id': id,
+      'dailyNumber': dailyNumber,
+      'createdAt': createdAt.toIso8601String(),
+      'items': items.map((item) => item.toJson()).toList(growable: false),
+      'status': status.name,
+      'paidCents': paidCents,
+      'tipCents': tipCents,
+      'totalCents': totalCents,
+      'changeCents': changeCents,
+    };
+  }
+
   Order copyWith({
     int? dailyNumber,
     List<OrderItem>? items,
