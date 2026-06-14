@@ -149,4 +149,24 @@ void main() {
     expect(order.totalCents, 450);
     expect(order.changeCents, 0);
   });
+
+  test('keeps historical orders readable after a product is archived', () async {
+    final repository = OrderRepository(database: database);
+
+    final createdOrder = await repository.createOrder(
+      items: const [OrderItem(product: espresso)],
+      paidCents: 300,
+    );
+
+    await productRepository.deleteProduct(espresso.id);
+
+    final activeProducts = await productRepository.loadProducts();
+    final orders = await repository.loadOrders();
+    final savedOrder = orders.singleWhere((order) => order.id == createdOrder.id);
+
+    expect(activeProducts.where((product) => product.id == espresso.id), isEmpty);
+    expect(savedOrder.items.single.product.id, espresso.id);
+    expect(savedOrder.items.single.product.name, 'Espresso');
+    expect(savedOrder.items.single.product.isActive, isFalse);
+  });
 }

@@ -65,7 +65,7 @@ void main() {
     await repository.saveProduct(original);
     await repository.saveProduct(updated);
 
-    final products = await repository.loadProducts();
+    final products = await repository.loadProducts(includeInactive: true);
     final savedProduct = products.singleWhere((entry) => entry.id == 'spritz');
     expect(savedProduct.name, 'Aperol Spritz');
     expect(savedProduct.priceCents, 650);
@@ -122,5 +122,24 @@ void main() {
       'cola',
       'toast',
     ]);
+  });
+
+  test('archives products by id and excludes them from active results', () async {
+    await repository.saveProduct(
+      const Product(
+        id: 'water',
+        name: 'Wasser',
+        priceCents: 200,
+        category: ProductCategory.alcoholFree,
+      ),
+    );
+
+    await repository.deleteProduct('water');
+
+    final products = await repository.loadProducts();
+    final adminProducts = await repository.loadProducts(includeInactive: true);
+
+    expect(products.where((product) => product.id == 'water'), isEmpty);
+    expect(adminProducts.singleWhere((product) => product.id == 'water').isActive, isFalse);
   });
 }
