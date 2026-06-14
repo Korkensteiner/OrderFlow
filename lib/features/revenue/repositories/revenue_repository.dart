@@ -5,7 +5,7 @@ import '../../../shared/enums/order_status.dart';
 class RevenueRepository {
   const RevenueRepository();
 
-  Future<RevenueSummary> summarize(List<Order> orders) async {
+  RevenueSummary summarize(List<Order> orders) {
     final finished = orders.where(
       (order) => order.status == OrderStatus.finished,
     );

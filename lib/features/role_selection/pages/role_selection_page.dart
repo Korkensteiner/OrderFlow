@@ -44,7 +44,7 @@ class RoleSelectionPage extends StatelessWidget {
                           onPressed: () {
                             Navigator.pushReplacementNamed(
                               context,
-                              Routes.cashRegister,
+                              Routes.cashRegisterStartup,
                             );
                           },
                           icon: const Icon(Icons.point_of_sale_outlined),

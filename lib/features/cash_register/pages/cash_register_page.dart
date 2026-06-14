@@ -27,9 +27,6 @@ class CashRegisterPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final products = context.watch<ProductProvider>().products;
-    final cart = context.watch<CartProvider>();
-
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -41,11 +38,6 @@ class CashRegisterPage extends StatelessWidget {
         ),
         title: const Text('Orderflow Kasse'),
         actions: [
-          IconButton(
-            tooltip: 'Bar',
-            onPressed: () => Navigator.pushNamed(context, Routes.cocktailBar),
-            icon: const Icon(Icons.local_bar_outlined),
-          ),
           IconButton(
             tooltip: 'Produkte',
             onPressed: () => Navigator.pushNamed(context, Routes.products),
@@ -66,39 +58,48 @@ class CashRegisterPage extends StatelessWidget {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 900;
-          final content = [
-            Expanded(
-              child: ProductGrid(
-                products: products,
-                onSelected: context.read<CartProvider>().addProduct,
-              ),
-            ),
-            const SizedBox(width: 16, height: 16),
-            SizedBox(
-              width: wide ? 320 : double.infinity,
-              child: Column(
-                children: [
-                  CartSummary(items: cart.items, totalCents: cart.totalCents),
-                  const SizedBox(height: 16),
-                  PaymentPanel(
-                    totalCents: cart.totalCents,
-                    canCheckout: cart.items.isNotEmpty,
-                    onCheckout: () {
-                      _checkout(context);
-                    },
+
+          return Consumer2<ProductProvider, CartProvider>(
+            builder: (context, productProvider, cart, _) {
+              final content = [
+                Expanded(
+                  child: ProductGrid(
+                    products: productProvider.products,
+                    onSelected: cart.addProduct,
                   ),
-                ],
-              ),
-            ),
-          ];
-          return Padding(
-            padding: const EdgeInsets.all(16),
-            child: wide
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: content,
-                  )
-                : Column(children: content),
+                ),
+                const SizedBox(width: 16, height: 16),
+                SizedBox(
+                  width: wide ? 320 : double.infinity,
+                  child: Column(
+                    children: [
+                      CartSummary(
+                        items: cart.items,
+                        totalCents: cart.totalCents,
+                      ),
+                      const SizedBox(height: 16),
+                      PaymentPanel(
+                        totalCents: cart.totalCents,
+                        canCheckout: cart.items.isNotEmpty,
+                        onCheckout: () {
+                          _checkout(context);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ];
+
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: wide
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: content,
+                      )
+                    : Column(children: content),
+              );
+            },
           );
         },
       ),

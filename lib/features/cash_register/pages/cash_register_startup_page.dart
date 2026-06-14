@@ -1,0 +1,138 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/database/database_service.dart';
+import '../../../shared/constants/routes.dart';
+import '../../orders/providers/order_provider.dart';
+import '../../orders/repositories/order_repository.dart';
+import '../../products/providers/product_provider.dart';
+import '../../products/repositories/product_repository.dart';
+
+class CashRegisterStartupPage extends StatefulWidget {
+  const CashRegisterStartupPage({super.key});
+
+  @override
+  State<CashRegisterStartupPage> createState() =>
+      _CashRegisterStartupPageState();
+}
+
+class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
+  double _progress = 0;
+  String _message = 'System wird gestartet...';
+  bool _hasError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startup();
+    });
+  }
+
+  Future<void> _startup() async {
+    final productProvider = context.read<ProductProvider>();
+    final orderProvider = context.read<OrderProvider>();
+    final database = DatabaseService();
+
+    try {
+      await _runStep('Datenbank wird gestartet...', 0.25, () async {
+        await database.open();
+      });
+      await _runStep('Produkt-Repository wird initialisiert...', 0.45, () {
+        productProvider.initialize(ProductRepository(database: database));
+      });
+      await _runStep('Auftrags-Repository wird initialisiert...', 0.65, () {
+        orderProvider.initialize(OrderRepository(database: database));
+      });
+      await _runStep('Produkte werden geladen...', 0.8, () {
+        productProvider.loadTestProducts(); //TODO REMOVE in PROD
+        return productProvider.loadProducts();
+      });
+      await _runStep('Auftraege werden geladen...', 0.95, () {
+        return orderProvider.load();
+      });
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _message = 'System ist bereit.';
+        _progress = 1;
+        _hasError = false;
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+
+      if (!mounted) {
+        return;
+      }
+      Navigator.pushReplacementNamed(context, Routes.cashRegister);
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _message = 'System konnte nicht gestartet werden.';
+        _progress = 0;
+        _hasError = true;
+      });
+    }
+  }
+
+  Future<void> _runStep(
+    String message,
+    double progress,
+    FutureOr<void> Function() action,
+  ) async {
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _message = message;
+      _progress = progress;
+      _hasError = false;
+    });
+    await action();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Registrierkasse',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  LinearProgressIndicator(value: _progress),
+                  const SizedBox(height: 12),
+                  Text(_message, textAlign: TextAlign.center),
+                  if (_hasError) ...[
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _startup,
+                      child: const Text('Erneut versuchen'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

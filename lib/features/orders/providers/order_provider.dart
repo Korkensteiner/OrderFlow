@@ -7,9 +7,9 @@ import '../repositories/order_repository.dart';
 
 class OrderProvider extends ChangeNotifier {
   OrderProvider({OrderRepository? repository})
-    : _repository = repository ?? OrderRepository();
+    : _repository = repository;
 
-  final OrderRepository _repository;
+  OrderRepository? _repository;
   List<Order> _orders = const [];
 
   List<Order> get orders => _orders;
@@ -17,18 +17,30 @@ class OrderProvider extends ChangeNotifier {
     return _orders.where((order) => order.status == status).toList();
   }
 
+  void initialize(OrderRepository repository) {
+    _repository = repository;
+  }
+
   Future<void> load() async {
-    _orders = await _repository.loadOrders();
+    _orders = await _requireRepository().loadOrders();
     notifyListeners();
   }
 
   Future<void> create(List<OrderItem> items, int paidCents) async {
-    await _repository.createOrder(items: items, paidCents: paidCents);
+    await _requireRepository().createOrder(items: items, paidCents: paidCents);
     await load();
   }
 
   Future<void> setStatus(String orderId, OrderStatus status) async {
-    await _repository.updateStatus(orderId, status);
+    await _requireRepository().updateStatus(orderId, status);
     await load();
+  }
+
+  OrderRepository _requireRepository() {
+    final repository = _repository;
+    if (repository == null) {
+      throw StateError('OrderRepository is not initialized.');
+    }
+    return repository;
   }
 }

@@ -5,20 +5,37 @@ import '../repositories/product_repository.dart';
 
 class ProductProvider extends ChangeNotifier {
   ProductProvider({ProductRepository? repository})
-    : _repository = repository ?? ProductRepository();
+    : _repository = repository;
 
-  final ProductRepository _repository;
+  ProductRepository? _repository;
   List<Product> _products = const [];
 
   List<Product> get products => _products;
 
+  void initialize(ProductRepository repository) {
+    _repository = repository;
+  }
+
   Future<void> loadProducts() async {
-    _products = await _repository.loadProducts();
+    _products = await _requireRepository().loadProducts();
     notifyListeners();
   }
 
   Future<void> save(Product product) async {
-    await _repository.saveProduct(product);
+    await _requireRepository().saveProduct(product);
     await loadProducts();
+  }
+
+  ProductRepository _requireRepository() {
+    final repository = _repository;
+    if (repository == null) {
+      throw StateError('ProductRepository is not initialized.');
+    }
+    return repository;
+  }
+
+  Future<void> loadTestProducts() async {
+    await _requireRepository().loadTestProducts();
+    notifyListeners();
   }
 }

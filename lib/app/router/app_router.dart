@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/cash_register/pages/cash_register_page.dart';
+import '../../features/cash_register/pages/cash_register_startup_page.dart';
 import '../../features/cocktail_bar/pages/cocktail_bar_page.dart';
 import '../../features/products/pages/product_admin_page.dart';
 import '../../features/revenue/pages/revenue_page.dart';
@@ -15,6 +16,7 @@ class AppRouter {
 
   static Map<String, WidgetBuilder> get routes => {
     Routes.roleSelection: (_) => const RoleSelectionPage(),
+    Routes.cashRegisterStartup: (_) => const CashRegisterStartupPage(),
     Routes.cashRegister: (_) => const CashRegisterPage(),
     Routes.cocktailBar: (_) => const CocktailBarPage(),
     Routes.products: (_) => const ProductAdminPage(),

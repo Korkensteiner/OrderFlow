@@ -11,8 +11,6 @@ class CocktailBarPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final orders = context.watch<OrderProvider>();
-
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -26,17 +24,22 @@ class CocktailBarPage extends StatelessWidget {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final status in OrderStatus.values) ...[
-              OrderStatusColumn(
-                status: status,
-                orders: orders.byStatus(status),
-              ),
-              if (status != OrderStatus.values.last) const SizedBox(width: 12),
-            ],
-          ],
+        child: Consumer<OrderProvider>(
+          builder: (context, orders, _) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final status in OrderStatus.values) ...[
+                  OrderStatusColumn(
+                    status: status,
+                    orders: orders.byStatus(status),
+                  ),
+                  if (status != OrderStatus.values.last)
+                    const SizedBox(width: 12),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );

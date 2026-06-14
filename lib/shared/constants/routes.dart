@@ -2,6 +2,7 @@ class Routes {
   const Routes._();
 
   static const roleSelection = '/';
+  static const cashRegisterStartup = '/cash-register/startup';
   static const cashRegister = '/cash-register';
   static const cocktailBar = '/bar';
   static const products = '/products';

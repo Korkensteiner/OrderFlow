@@ -5,6 +5,7 @@ import '../features/cash_register/providers/cart_provider.dart';
 import '../features/cocktail_bar/providers/bar_orders_provider.dart';
 import '../features/orders/providers/order_provider.dart';
 import '../features/products/providers/product_provider.dart';
+import '../features/revenue/providers/revenue_provider.dart';
 import '../features/settings/providers/settings_provider.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
@@ -16,11 +17,14 @@ class OrderflowApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => SettingsProvider()..load()),
-        ChangeNotifierProvider(
-          create: (_) => ProductProvider()..loadProducts(),
+        ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        ChangeNotifierProvider(create: (_) => ProductProvider()),
+        ChangeNotifierProvider(create: (_) => OrderProvider()),
+        ChangeNotifierProxyProvider<OrderProvider, RevenueProvider>(
+          create: (_) => RevenueProvider(),
+          update: (_, orders, revenue) =>
+              (revenue ?? RevenueProvider())..updateOrders(orders.orders),
         ),
-        ChangeNotifierProvider(create: (_) => OrderProvider()..load()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => BarOrdersProvider()),
       ],
