@@ -30,10 +30,12 @@ class ProductRepository {
     ),
   ];
 
-  Future<List<Product>> loadProducts() async {
+  Future<List<Product>> loadProducts({bool includeInactive = false}) async {
     final rows = await _database.query(
       DatabaseTables.products,
-      orderBy: 'category ASC, name ASC',
+      where: includeInactive ? null : 'active = ?',
+      whereArgs: includeInactive ? null : [1],
+      orderBy: 'active DESC, category ASC, name ASC',
     );
     return List.unmodifiable(rows.map(Product.fromDatabase));
   }
@@ -56,6 +58,15 @@ class ProductRepository {
       product.toDatabase(),
       where: 'id = ?',
       whereArgs: [product.id],
+    );
+  }
+
+  Future<void> deleteProduct(String id) async {
+    await _database.update(
+      DatabaseTables.products,
+      {'active': 0},
+      where: 'id = ?',
+      whereArgs: [id],
     );
   }
 
