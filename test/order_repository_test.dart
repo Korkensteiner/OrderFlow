@@ -182,4 +182,37 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('updates existing orders with edited items, status and payment', () async {
+    final repository = OrderRepository(database: database);
+
+    final createdOrder = await repository.createOrder(
+      items: const [OrderItem(product: espresso)],
+      paidCents: 500,
+      changeCents: 200,
+    );
+
+    final updatedOrder = createdOrder.copyWith(
+      items: const [
+        OrderItem(product: espresso, quantity: 2),
+        OrderItem(product: toast),
+      ],
+      status: OrderStatus.inWork,
+      paidCents: 2000,
+      changeCents: 500,
+    );
+
+    await repository.saveOrder(updatedOrder);
+
+    final orders = await repository.loadOrders();
+    final savedOrder = orders.singleWhere((order) => order.id == createdOrder.id);
+
+    expect(savedOrder.status, OrderStatus.inWork);
+    expect(savedOrder.items, hasLength(2));
+    expect(savedOrder.items.first.quantity, 2);
+    expect(savedOrder.totalCents, 1050);
+    expect(savedOrder.paidCents, 2000);
+    expect(savedOrder.changeCents, 500);
+    expect(savedOrder.tipCents, 450);
+  });
 }

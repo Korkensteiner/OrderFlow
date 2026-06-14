@@ -48,6 +48,12 @@ class OrderProvider extends ChangeNotifier {
     LocalServer().broadcastOrderStatusUpdated(orderId, status.name);
   }
 
+  Future<void> saveOrder(Order order) async {
+    await _requireRepository().saveOrder(order);
+    await load();
+    LocalServer().broadcastOrderCreated(order.toJson());
+  }
+
   OrderRepository _requireRepository() {
     final repository = _repository;
     if (repository == null) {

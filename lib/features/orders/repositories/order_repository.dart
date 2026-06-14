@@ -91,6 +91,46 @@ class OrderRepository {
     );
   }
 
+  Future<void> saveOrder(Order order) async {
+    final totalCents = order.items.fold<int>(0, (sum, item) => sum + item.totalCents);
+    final payment = CashPayment(
+      totalCents: totalCents,
+      receivedCents: order.paidCents,
+      finalPaidCents: order.paidCents - order.changeCents,
+    );
+    if (!payment.isValid || order.items.isEmpty) {
+      throw ArgumentError('Invalid order data.');
+    }
+
+    await _database.transaction((txn) async {
+      await txn.update(
+        DatabaseTables.orders,
+        _orderToDatabase(
+          order.copyWith(
+            paidCents: payment.receivedCents,
+            changeCents: payment.changeCents,
+            tipCents: payment.tipCents,
+          ),
+        ),
+        where: 'id = ?',
+        whereArgs: [order.id],
+      );
+
+      await txn.delete(
+        DatabaseTables.orderItems,
+        where: 'order_id = ?',
+        whereArgs: [order.id],
+      );
+
+      for (var index = 0; index < order.items.length; index++) {
+        await txn.insert(
+          DatabaseTables.orderItems,
+          _orderItemToDatabase(order.id, index, order.items[index]),
+        );
+      }
+    });
+  }
+
   Future<String> _nextOrderId(Transaction txn) async {
     final rows = await txn.query(DatabaseTables.orders, columns: ['id']);
     var nextId = rows.length + 1;

@@ -7,6 +7,7 @@ class Routes {
   static const scanHost = '/scan-host';
   static const cocktailBar = '/bar';
   static const products = '/products';
+  static const orders = '/orders';
   static const revenue = '/revenue';
   static const settings = '/settings';
 }

@@ -54,6 +54,11 @@ class CashRegisterPage extends StatelessWidget {
         ),
         actions: [
           IconButton(
+            tooltip: 'Bestellungen',
+            onPressed: () => Navigator.pushNamed(context, Routes.orders),
+            icon: const Icon(Icons.receipt_long_outlined),
+          ),
+          IconButton(
             tooltip: 'Produkte',
             onPressed: () => Navigator.pushNamed(context, Routes.products),
             icon: const Icon(Icons.inventory_2_outlined),
