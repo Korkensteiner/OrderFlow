@@ -43,6 +43,14 @@ void main() {
         'idx_order_items_product_id',
       }),
     );
+
+    final orderColumns = await db.rawQuery(
+      'PRAGMA table_info(${DatabaseTables.orders})',
+    );
+    expect(
+      orderColumns.map((row) => row['name'] as String),
+      contains('daily_number'),
+    );
   });
 
   test('loads test products and persists product changes', () async {
@@ -91,6 +99,8 @@ void main() {
 
     var orders = await orderRepository.loadOrders();
     var savedOrder = orders.singleWhere((order) => order.id == createdOrder.id);
+    expect(savedOrder.id, '1');
+    expect(savedOrder.dailyNumber, 1);
     expect(savedOrder.status, OrderStatus.newIn);
     expect(savedOrder.totalCents, 600);
     expect(savedOrder.paidCents, 700);
@@ -106,6 +116,48 @@ void main() {
     orders = await orderRepository.loadOrders();
     savedOrder = orders.singleWhere((order) => order.id == createdOrder.id);
     expect(savedOrder.status, OrderStatus.finished);
+  });
+
+  test('uses simple order ids and resets customer numbers per day', () async {
+    final productRepository = ProductRepository(database: database);
+    final dates = [
+      DateTime(2026, 6, 14, 10),
+      DateTime(2026, 6, 14, 11),
+      DateTime(2026, 6, 15, 10),
+    ];
+    var dateIndex = 0;
+    final orderRepository = OrderRepository(
+      database: database,
+      now: () => dates[dateIndex++],
+    );
+
+    const product = Product(
+      id: 'soda',
+      name: 'Soda',
+      priceCents: 250,
+      category: ProductCategory.alcoholFree,
+    );
+    await productRepository.saveProduct(product);
+
+    final firstOrder = await orderRepository.createOrder(
+      items: const [OrderItem(product: product)],
+      paidCents: 250,
+    );
+    final secondOrder = await orderRepository.createOrder(
+      items: const [OrderItem(product: product)],
+      paidCents: 250,
+    );
+    final nextDayOrder = await orderRepository.createOrder(
+      items: const [OrderItem(product: product)],
+      paidCents: 250,
+    );
+
+    expect(firstOrder.id, '1');
+    expect(secondOrder.id, '2');
+    expect(nextDayOrder.id, '3');
+    expect(firstOrder.dailyNumber, 1);
+    expect(secondOrder.dailyNumber, 2);
+    expect(nextDayOrder.dailyNumber, 1);
   });
 
   test('summarizes persisted finished order revenue', () async {

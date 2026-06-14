@@ -1,3 +1,5 @@
+import 'package:sqflite/sqflite.dart';
+
 import '../../../core/database/database_service.dart';
 import '../../../core/database/database_tables.dart';
 import '../../../shared/enums/order_status.dart';
@@ -7,10 +9,12 @@ import '../../../shared/models/order_item.dart';
 import '../../../shared/models/product.dart';
 
 class OrderRepository {
-  OrderRepository({DatabaseService? database})
-    : _database = database ?? DatabaseService();
+  OrderRepository({DatabaseService? database, DateTime Function()? now})
+    : _database = database ?? DatabaseService(),
+      _now = now ?? DateTime.now;
 
   final DatabaseService _database;
+  final DateTime Function() _now;
 
   Future<List<Order>> loadOrders() async {
     final orderRows = await _database.query(
@@ -23,6 +27,7 @@ class OrderRepository {
       orders.add(
         Order(
           id: row['id'] as String,
+          dailyNumber: row['daily_number'] as int,
           createdAt: DateTime.parse(row['created_at'] as String),
           items: List.unmodifiable(items),
           status: OrderStatus.values.byName(row['status'] as String),
@@ -39,14 +44,18 @@ class OrderRepository {
     required int paidCents,
     int tipCents = 0,
   }) async {
-    final order = Order(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      createdAt: DateTime.now(),
-      items: List.unmodifiable(items),
-      paidCents: paidCents,
-      tipCents: tipCents,
-    );
-    await _database.transaction((txn) async {
+    final now = _now();
+    return _database.transaction((txn) async {
+      final orderId = await _nextOrderId(txn);
+      final dailyNumber = await _nextDailyNumber(txn, now);
+      final order = Order(
+        id: orderId,
+        dailyNumber: dailyNumber,
+        createdAt: now,
+        items: List.unmodifiable(items),
+        paidCents: paidCents,
+        tipCents: tipCents,
+      );
       await txn.insert(DatabaseTables.orders, _orderToDatabase(order));
       for (var index = 0; index < items.length; index++) {
         await txn.insert(
@@ -54,8 +63,8 @@ class OrderRepository {
           _orderItemToDatabase(order.id, index, items[index]),
         );
       }
+      return order;
     });
-    return order;
   }
 
   Future<void> updateStatus(String orderId, OrderStatus status) async {
@@ -65,6 +74,30 @@ class OrderRepository {
       where: 'id = ?',
       whereArgs: [orderId],
     );
+  }
+
+  Future<String> _nextOrderId(Transaction txn) async {
+    final rows = await txn.query(DatabaseTables.orders, columns: ['id']);
+    var nextId = rows.length + 1;
+    final existingIds = rows.map((row) => row['id'] as String).toSet();
+    while (existingIds.contains(nextId.toString())) {
+      nextId++;
+    }
+    return nextId.toString();
+  }
+
+  Future<int> _nextDailyNumber(Transaction txn, DateTime createdAt) async {
+    final dayStart = DateTime(createdAt.year, createdAt.month, createdAt.day);
+    final nextDay = dayStart.add(const Duration(days: 1));
+    final rows = await txn.rawQuery(
+      '''
+      SELECT COALESCE(MAX(daily_number), 0) + 1 AS next_number
+      FROM ${DatabaseTables.orders}
+      WHERE created_at >= ? AND created_at < ?
+      ''',
+      [dayStart.toIso8601String(), nextDay.toIso8601String()],
+    );
+    return rows.first['next_number'] as int;
   }
 
   Future<List<OrderItem>> _loadItems(String orderId) async {
@@ -104,6 +137,7 @@ class OrderRepository {
   Map<String, Object?> _orderToDatabase(Order order) {
     return {
       'id': order.id,
+      'daily_number': order.dailyNumber,
       'created_at': order.createdAt.toIso8601String(),
       'status': order.status.name,
       'total_price': order.totalCents,

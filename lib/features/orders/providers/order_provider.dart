@@ -26,9 +26,13 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> create(List<OrderItem> items, int paidCents) async {
-    await _requireRepository().createOrder(items: items, paidCents: paidCents);
+  Future<Order> create(List<OrderItem> items, int paidCents) async {
+    final order = await _requireRepository().createOrder(
+      items: items,
+      paidCents: paidCents,
+    );
     await load();
+    return order;
   }
 
   Future<void> setStatus(String orderId, OrderStatus status) async {

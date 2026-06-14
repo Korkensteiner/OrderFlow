@@ -19,7 +19,7 @@ class BarOrderCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Auftrag ${order.id}')),
+              Expanded(child: Text('Auftrag ${order.dailyNumber}')),
               StatusChip(status: order.status),
             ],
           ),

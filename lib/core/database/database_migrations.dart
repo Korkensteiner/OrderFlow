@@ -3,7 +3,7 @@ import 'database_tables.dart';
 class DatabaseMigrations {
   const DatabaseMigrations._();
 
-  static const currentVersion = 1;
+  static const currentVersion = 2;
   static List<String> get statements => const [
     '''
     CREATE TABLE ${DatabaseTables.products} (
@@ -18,6 +18,7 @@ class DatabaseMigrations {
     '''
     CREATE TABLE ${DatabaseTables.orders} (
       id TEXT PRIMARY KEY,
+      daily_number INTEGER NOT NULL,
       created_at TEXT NOT NULL,
       status TEXT NOT NULL,
       total_price INTEGER NOT NULL,
@@ -54,6 +55,13 @@ class DatabaseMigrations {
     '''
     CREATE INDEX idx_order_items_product_id
     ON ${DatabaseTables.orderItems} (product_id)
+    ''',
+  ];
+
+  static List<String> get version2Statements => const [
+    '''
+    ALTER TABLE ${DatabaseTables.orders}
+    ADD COLUMN daily_number INTEGER NOT NULL DEFAULT 0
     ''',
   ];
 }

@@ -4,6 +4,7 @@ import 'order_item.dart';
 class Order {
   const Order({
     required this.id,
+    required this.dailyNumber,
     required this.createdAt,
     required this.items,
     this.status = OrderStatus.newIn,
@@ -12,6 +13,7 @@ class Order {
   });
 
   final String id;
+  final int dailyNumber;
   final DateTime createdAt;
   final List<OrderItem> items;
   final OrderStatus status;
@@ -25,6 +27,7 @@ class Order {
   }
 
   Order copyWith({
+    int? dailyNumber,
     List<OrderItem>? items,
     OrderStatus? status,
     int? paidCents,
@@ -32,6 +35,7 @@ class Order {
   }) {
     return Order(
       id: id,
+      dailyNumber: dailyNumber ?? this.dailyNumber,
       createdAt: createdAt,
       items: items ?? this.items,
       status: status ?? this.status,

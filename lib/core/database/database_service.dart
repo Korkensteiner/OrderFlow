@@ -58,6 +58,15 @@ class DatabaseService {
           }
           await batch.commit(noResult: true);
         },
+        onUpgrade: (db, oldVersion, newVersion) async {
+          if (oldVersion < 2) {
+            final batch = db.batch();
+            for (final statement in DatabaseMigrations.version2Statements) {
+              batch.execute(statement);
+            }
+            await batch.commit(noResult: true);
+          }
+        },
       ),
     );
     return _database!;

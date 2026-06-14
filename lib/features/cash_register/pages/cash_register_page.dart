@@ -15,14 +15,14 @@ class CashRegisterPage extends StatelessWidget {
   Future<void> _checkout(BuildContext context) async {
     final cart = context.read<CartProvider>();
     final orderProvider = context.read<OrderProvider>();
-    await orderProvider.create(cart.items, cart.totalCents);
+    final order = await orderProvider.create(cart.items, cart.totalCents);
     cart.clear();
     if (!context.mounted) {
       return;
     }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Auftrag wurde erfasst.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Auftrag ${order.dailyNumber} wurde erfasst.')),
+    );
   }
 
   @override
