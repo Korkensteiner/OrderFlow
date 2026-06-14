@@ -24,9 +24,25 @@ class ProductAdminPage extends StatelessWidget {
               itemBuilder: (context, index) {
                 final product = products[index];
                 return ListTile(
-                  title: Text(product.name),
-                  subtitle: Text(product.category.label),
-                  trailing: Text(product.priceCents.toCurrency()),
+                  title: Text(
+                    product.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    product.category.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 96),
+                    child: Text(
+                      product.priceCents.toCurrency(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
                 );
               },
             ),

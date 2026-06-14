@@ -25,16 +25,28 @@ class BarOrderCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Auftrag ${order.dailyNumber}')),
+              Expanded(
+                child: Text(
+                  'Auftrag ${order.dailyNumber}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               StatusChip(status: order.status),
             ],
           ),
           const SizedBox(height: 8),
           for (final item in order.items)
-            Text('${item.quantity}x ${item.product.name}'),
+            Text(
+              '${item.quantity}x ${item.product.name}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           const SizedBox(height: 8),
           Text(
             '${order.totalCents.toCurrency()} - ${order.createdAt.toDisplayDate()}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 12),
           Row(
@@ -43,7 +55,11 @@ class BarOrderCard extends StatelessWidget {
                 Expanded(
                   child: FilledButton(
                     onPressed: () => onStatusChanged(OrderStatus.inWork),
-                    child: const Text('In Arbeit'),
+                    child: const Text(
+                      'In Arbeit',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               if (order.status == OrderStatus.inWork ||
@@ -51,7 +67,11 @@ class BarOrderCard extends StatelessWidget {
                 Expanded(
                   child: FilledButton(
                     onPressed: () => onStatusChanged(OrderStatus.finished),
-                    child: const Text('Fertig'),
+                    child: const Text(
+                      'Fertig',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ],

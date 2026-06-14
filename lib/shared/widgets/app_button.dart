@@ -13,7 +13,12 @@ class AppButton extends StatelessWidget {
     return FilledButton(
       style: OrderflowButtonStyles.filled(context),
       onPressed: onPressed,
-      child: Text(label),
+      child: Text(
+        label,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+      ),
     );
   }
 }

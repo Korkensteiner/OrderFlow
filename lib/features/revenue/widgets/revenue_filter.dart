@@ -5,14 +5,17 @@ class RevenueFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SegmentedButton<String>(
-      segments: const [
-        ButtonSegment(value: 'today', label: Text('Heute')),
-        ButtonSegment(value: 'week', label: Text('Woche')),
-        ButtonSegment(value: 'all', label: Text('Alle')),
-      ],
-      selected: const {'today'},
-      onSelectionChanged: (_) {},
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SegmentedButton<String>(
+        segments: const [
+          ButtonSegment(value: 'today', label: Text('Heute')),
+          ButtonSegment(value: 'week', label: Text('Woche')),
+          ButtonSegment(value: 'all', label: Text('Alle')),
+        ],
+        selected: const {'today'},
+        onSelectionChanged: (_) {},
+      ),
     );
   }
 }

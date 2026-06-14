@@ -22,9 +22,18 @@ class PaymentPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Zahlung', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            'Zahlung',
+            style: Theme.of(context).textTheme.titleLarge,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 12),
-          Text('Zu zahlen: ${totalCents.toCurrency()}'),
+          Text(
+            'Zu zahlen: ${totalCents.toCurrency()}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 12),
           AppButton(
             label: 'Auftrag abschliessen',

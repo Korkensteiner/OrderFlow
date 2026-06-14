@@ -115,10 +115,10 @@ class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,6 +127,8 @@ class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
                     'Registrierkasse',
                     style: Theme.of(context).textTheme.headlineSmall,
                     textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 16),
                   LinearProgressIndicator(value: _progress),
@@ -136,7 +138,11 @@ class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: _startup,
-                      child: const Text('Erneut versuchen'),
+                      child: const Text(
+                        'Erneut versuchen',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ],

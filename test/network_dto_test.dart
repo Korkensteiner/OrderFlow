@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orderflow/shared/dto/create_order_request.dart';
+import 'package:orderflow/shared/dto/host_connection_payload.dart';
 import 'package:orderflow/shared/dto/update_status_request.dart';
 import 'package:orderflow/shared/dto/websocket_event.dart';
 import 'package:orderflow/shared/enums/order_status.dart';
@@ -81,5 +82,29 @@ void main() {
     expect(parsedEvent.type, 'order_status_updated');
     expect(parsedEvent.payload, containsPair('orderId', '42'));
     expect(parsedEvent.payload, containsPair('status', 'finished'));
+  });
+
+  test('serializes and parses host connection QR payloads', () {
+    const payload = HostConnectionPayload(host: '10.0.0.75', port: 8080);
+
+    final parsed = HostConnectionPayload.tryParse(payload.qrData);
+
+    expect(parsed, isNotNull);
+    expect(parsed!.host, '10.0.0.75');
+    expect(parsed.port, 8080);
+    expect(parsed.httpUrl, 'http://10.0.0.75:8080');
+  });
+
+  test('parses http host urls as connection payloads', () {
+    final parsed = HostConnectionPayload.tryParse('http://10.0.0.75:8080');
+
+    expect(parsed, isNotNull);
+    expect(parsed!.host, '10.0.0.75');
+    expect(parsed.port, 8080);
+  });
+
+  test('rejects invalid host connection payloads', () {
+    expect(HostConnectionPayload.tryParse('not-a-code'), isNull);
+    expect(HostConnectionPayload.tryParse('orderflow://connect'), isNull);
   });
 }

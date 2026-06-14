@@ -158,8 +158,20 @@ class _CocktailBarPageState extends State<CocktailBarPage> {
           },
           icon: const Icon(Icons.arrow_back),
         ),
-        title: Text(_baseUrl == null ? 'Bar' : 'Bar - $_baseUrl'),
+        title: Text(
+          _baseUrl == null ? 'Bar' : 'Bar - $_baseUrl',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
+          IconButton(
+            tooltip: 'Host QR scannen',
+            onPressed: () => Navigator.pushReplacementNamed(
+              context,
+              Routes.scanHost,
+            ),
+            icon: const Icon(Icons.qr_code_scanner),
+          ),
           IconButton(
             tooltip: 'Einstellungen',
             onPressed: () => Navigator.pushNamed(context, Routes.settings),
@@ -178,33 +190,62 @@ class _CocktailBarPageState extends State<CocktailBarPage> {
             ? const Center(child: CircularProgressIndicator())
             : _error != null
             ? Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(_error!, textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: _connect,
-                      child: const Text('Erneut verbinden'),
-                    ),
-                  ],
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_error!, textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: _connect,
+                        child: const Text(
+                          'Erneut verbinden',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               )
-            : Consumer<BarOrdersProvider>(
-                builder: (context, orders, _) {
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final status in visibleStatuses) ...[
-                        OrderStatusColumn(
-                          status: status,
-                          orders: orders.byStatus(status),
-                          onStatusChanged: _updateStatus,
-                        ),
-                        if (status != visibleStatuses.last)
-                          const SizedBox(width: 12),
-                      ],
-                    ],
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 900;
+
+                  return Consumer<BarOrdersProvider>(
+                    builder: (context, orders, _) {
+                      if (!wide) {
+                        return ListView.separated(
+                          itemCount: visibleStatuses.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 20),
+                          itemBuilder: (context, index) {
+                            final status = visibleStatuses[index];
+                            return OrderStatusColumn(
+                              status: status,
+                              orders: orders.byStatus(status),
+                              onStatusChanged: _updateStatus,
+                              expanded: false,
+                            );
+                          },
+                        );
+                      }
+
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final status in visibleStatuses) ...[
+                            OrderStatusColumn(
+                              status: status,
+                              orders: orders.byStatus(status),
+                              onStatusChanged: _updateStatus,
+                            ),
+                            if (status != visibleStatuses.last)
+                              const SizedBox(width: 12),
+                          ],
+                        ],
+                      );
+                    },
                   );
                 },
               ),

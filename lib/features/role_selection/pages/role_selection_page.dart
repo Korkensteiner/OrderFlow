@@ -20,10 +20,10 @@ class RoleSelectionPage extends StatelessWidget {
       ),
       body: SafeArea(
         child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Padding(
-              padding: const EdgeInsets.all(10),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(10),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
               child: AppCard(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -45,9 +45,11 @@ class RoleSelectionPage extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodyMedium,
                       textAlign: TextAlign.center,
                     ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                    const SizedBox(height: 16),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 12,
+                      runSpacing: 12,
                       children: [
                         FilledButton.icon(
                           onPressed: () {
@@ -59,12 +61,11 @@ class RoleSelectionPage extends StatelessWidget {
                           icon: const Icon(Icons.point_of_sale_outlined),
                           label: const Text('Kassa'),
                         ),
-                        const SizedBox(width: 12),
                         FilledButton.tonalIcon(
                           onPressed: () {
                             Navigator.pushReplacementNamed(
                               context,
-                              Routes.cocktailBar,
+                              Routes.scanHost,
                             );
                           },
                           icon: const Icon(Icons.local_bar_outlined),

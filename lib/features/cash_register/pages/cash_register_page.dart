@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/services/device_info_service.dart';
 import '../../../core/server/local_server.dart';
 import '../../../shared/constants/routes.dart';
+import '../../../shared/dto/host_connection_payload.dart';
 import '../../orders/providers/order_provider.dart';
 import '../../products/providers/product_provider.dart';
 import '../providers/cart_provider.dart';
@@ -40,7 +42,11 @@ class CashRegisterPage extends StatelessWidget {
           },
           icon: const Icon(Icons.arrow_back),
         ),
-        title: const Text('Orderflow Kasse'),
+        title: const Text(
+          'Orderflow Kasse',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
             tooltip: 'Produkte',
@@ -66,39 +72,34 @@ class CashRegisterPage extends StatelessWidget {
           return FutureBuilder<String>(
             future: _deviceInfoService.localIpAddress(),
             builder: (context, snapshot) {
-              final hostAddress =
-                  'http://${snapshot.data ?? '...'}:${LocalServer().port}';
+              final host = snapshot.data;
+              final payload = host == null
+                  ? null
+                  : HostConnectionPayload(
+                      host: host,
+                      port: LocalServer().port,
+                    );
+              final hostAddress = payload?.httpUrl ?? 'Host wird ermittelt...';
 
               return Consumer2<ProductProvider, CartProvider>(
                 builder: (context, productProvider, cart, _) {
-                  final content = [
-                    Expanded(
-                      child: ProductGrid(
-                        products: productProvider.products,
-                        onSelected: cart.addProduct,
+                  final sidePanel = Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CartSummary(
+                        items: cart.items,
+                        totalCents: cart.totalCents,
                       ),
-                    ),
-                    const SizedBox(width: 16, height: 16),
-                    SizedBox(
-                      width: wide ? 320 : double.infinity,
-                      child: Column(
-                        children: [
-                          CartSummary(
-                            items: cart.items,
-                            totalCents: cart.totalCents,
-                          ),
-                          const SizedBox(height: 16),
-                          PaymentPanel(
-                            totalCents: cart.totalCents,
-                            canCheckout: cart.items.isNotEmpty,
-                            onCheckout: () {
-                              _checkout(context);
-                            },
-                          ),
-                        ],
+                      const SizedBox(height: 16),
+                      PaymentPanel(
+                        totalCents: cart.totalCents,
+                        canCheckout: cart.items.isNotEmpty,
+                        onCheckout: () {
+                          _checkout(context);
+                        },
                       ),
-                    ),
-                  ];
+                    ],
+                  );
 
                   return Padding(
                     padding: const EdgeInsets.all(16),
@@ -108,7 +109,44 @@ class CashRegisterPage extends StatelessWidget {
                         Card(
                           child: Padding(
                             padding: const EdgeInsets.all(12),
-                            child: Text('Host erreichbar unter $hostAddress'),
+                            child: Wrap(
+                              spacing: 16,
+                              runSpacing: 12,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              alignment: WrapAlignment.spaceBetween,
+                              children: [
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 420,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Text(
+                                        'Bar-Geraet verbinden',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Host erreichbar unter $hostAddress',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (payload != null)
+                                  QrImageView(
+                                    data: payload.qrData,
+                                    size: 160,
+                                    backgroundColor: Colors.white,
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -116,9 +154,35 @@ class CashRegisterPage extends StatelessWidget {
                           child: wide
                               ? Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: content,
+                                  children: [
+                                    Expanded(
+                                      child: ProductGrid(
+                                        products: productProvider.products,
+                                        onSelected: cart.addProduct,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    SizedBox(
+                                      width: 320,
+                                      child: SingleChildScrollView(
+                                        child: sidePanel,
+                                      ),
+                                    ),
+                                  ],
                                 )
-                              : Column(children: content),
+                              : ListView(
+                                  children: [
+                                    SizedBox(
+                                      height: 420,
+                                      child: ProductGrid(
+                                        products: productProvider.products,
+                                        onSelected: cart.addProduct,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    sidePanel,
+                                  ],
+                                ),
                         ),
                       ],
                     ),

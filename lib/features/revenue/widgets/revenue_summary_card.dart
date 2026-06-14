@@ -15,13 +15,30 @@ class RevenueSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Umsatz', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            'Umsatz',
+            style: Theme.of(context).textTheme.titleLarge,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 12),
-          Text('Auftraege: ${summary.orderCount}'),
-          Text('Brutto: ${summary.grossCents.toCurrency()}'),
-          Text('Trinkgeld: ${summary.tipCents.toCurrency()}'),
+          Text(
+            'Auftraege: ${summary.orderCount}',
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            'Brutto: ${summary.grossCents.toCurrency()}',
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            'Trinkgeld: ${summary.tipCents.toCurrency()}',
+            overflow: TextOverflow.ellipsis,
+          ),
           const Divider(),
-          Text('Gesamt: ${summary.totalCents.toCurrency()}'),
+          Text(
+            'Gesamt: ${summary.totalCents.toCurrency()}',
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );

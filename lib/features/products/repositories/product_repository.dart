@@ -1,5 +1,3 @@
-import 'package:sqflite/sqflite.dart' as sqflite;
-
 import '../../../core/database/database_service.dart';
 import '../../../core/database/database_tables.dart';
 import '../../../shared/enums/product_category.dart';
@@ -41,17 +39,39 @@ class ProductRepository {
   }
 
   Future<void> saveProduct(Product product) async {
-    await _database.insert(DatabaseTables.products, product.toDatabase());
+    final existing = await _database.query(
+      DatabaseTables.products,
+      columns: ['id'],
+      where: 'id = ?',
+      whereArgs: [product.id],
+      limit: 1,
+    );
+    if (existing.isEmpty) {
+      await _database.insert(DatabaseTables.products, product.toDatabase());
+      return;
+    }
+
+    await _database.update(
+      DatabaseTables.products,
+      product.toDatabase(),
+      where: 'id = ?',
+      whereArgs: [product.id],
+    );
   }
 
   Future<void> loadTestProducts() async {
     await _database.transaction((txn) async {
       for (final product in _testProducts) {
-        await txn.insert(
+        final existing = await txn.query(
           DatabaseTables.products,
-          product.toDatabase(),
-          conflictAlgorithm: sqflite.ConflictAlgorithm.ignore,
+          columns: ['id'],
+          where: 'id = ?',
+          whereArgs: [product.id],
+          limit: 1,
         );
+        if (existing.isEmpty) {
+          await txn.insert(DatabaseTables.products, product.toDatabase());
+        }
       }
     });
   }

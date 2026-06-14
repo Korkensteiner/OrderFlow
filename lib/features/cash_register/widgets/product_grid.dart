@@ -8,21 +8,26 @@ class ProductGrid extends StatelessWidget {
     super.key,
     required this.products,
     required this.onSelected,
+    this.shrinkWrap = false,
+    this.physics,
   });
 
   final List<Product> products;
   final ValueChanged<Product> onSelected;
+  final bool shrinkWrap;
+  final ScrollPhysics? physics;
 
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
-      shrinkWrap: true,
+      shrinkWrap: shrinkWrap,
+      physics: physics,
       itemCount: products.length,
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 180,
+        maxCrossAxisExtent: 190,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        childAspectRatio: 1.4,
+        childAspectRatio: 1.25,
       ),
       itemBuilder: (context, index) {
         final product = products[index];
@@ -31,8 +36,20 @@ class ProductGrid extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(product.name, textAlign: TextAlign.center),
-              Text(product.priceCents.toCurrency()),
+              Flexible(
+                child: Text(
+                  product.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                product.priceCents.toCurrency(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
         );
