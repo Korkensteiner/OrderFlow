@@ -60,6 +60,7 @@ class _ScanHostPageState extends State<ScanHostPage> {
       mode: AppMode.client,
       host: payload.host,
       port: payload.port,
+      token: payload.token,
     );
 
     if (!mounted) {

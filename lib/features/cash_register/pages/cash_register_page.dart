@@ -9,13 +9,21 @@ import '../../../shared/dto/host_connection_payload.dart';
 import '../../../shared/models/cash_payment.dart';
 import '../../orders/providers/order_provider.dart';
 import '../../products/providers/product_provider.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../providers/cart_provider.dart';
 import '../widgets/cart_summary.dart';
 import '../widgets/payment_panel.dart';
 import '../widgets/product_grid.dart';
 
-class CashRegisterPage extends StatelessWidget {
+class CashRegisterPage extends StatefulWidget {
   const CashRegisterPage({super.key});
+
+  @override
+  State<CashRegisterPage> createState() => _CashRegisterPageState();
+}
+
+class _CashRegisterPageState extends State<CashRegisterPage> {
+  bool _showQrCode = false;
 
   static const _deviceInfoService = DeviceInfoService();
 
@@ -83,16 +91,17 @@ class CashRegisterPage extends StatelessWidget {
             future: _deviceInfoService.localIpAddress(),
             builder: (context, snapshot) {
               final host = snapshot.data;
-              final payload = host == null
-                  ? null
-                  : HostConnectionPayload(
-                      host: host,
-                      port: LocalServer().port,
-                    );
-              final hostAddress = payload?.httpUrl ?? 'Host wird ermittelt...';
-
-              return Consumer2<ProductProvider, CartProvider>(
-                builder: (context, productProvider, cart, _) {
+              return Consumer3<ProductProvider, CartProvider, SettingsProvider>(
+                builder: (context, productProvider, cart, settings, _) {
+                  final payload = host == null
+                      ? null
+                      : HostConnectionPayload(
+                          host: host,
+                          port: LocalServer().port,
+                          token: settings.accessToken,
+                        );
+                  final hostAddress =
+                      payload?.httpUrl ?? 'Host wird ermittelt...';
                   final sidePanel = Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -146,10 +155,30 @@ class CashRegisterPage extends StatelessWidget {
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
+                                      const SizedBox(height: 8),
+                                      OutlinedButton.icon(
+                                        onPressed: payload == null
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _showQrCode = !_showQrCode;
+                                                });
+                                              },
+                                        icon: Icon(
+                                          _showQrCode
+                                              ? Icons.visibility_off_outlined
+                                              : Icons.qr_code_2_outlined,
+                                        ),
+                                        label: Text(
+                                          _showQrCode
+                                              ? 'QR-Code ausblenden'
+                                              : 'QR-Code anzeigen',
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
-                                if (payload != null)
+                                if (payload != null && _showQrCode)
                                   QrImageView(
                                     data: payload.qrData,
                                     size: 160,

@@ -22,6 +22,7 @@ class LocalServer {
   ProductRepository? _productRepository;
   OrderRepository? _orderRepository;
   Future<void> Function()? _onOrdersChanged;
+  String? _accessToken;
 
   bool get isRunning => _server != null;
   int get port => _server?.port ?? ServerConstants.defaultPort;
@@ -29,12 +30,14 @@ class LocalServer {
   Future<void> start({
     required ProductRepository productRepository,
     required OrderRepository orderRepository,
+    required String accessToken,
     Future<void> Function()? onOrdersChanged,
     int port = ServerConstants.defaultPort,
   }) async {
     _productRepository = productRepository;
     _orderRepository = orderRepository;
     _onOrdersChanged = onOrdersChanged;
+    _accessToken = accessToken;
 
     if (_server != null) {
       return;
@@ -74,9 +77,12 @@ class LocalServer {
       }
 
       if (request.uri.path == ServerConstants.websocketPath) {
+        _authorize(request);
         await _websockets.add(request);
         return;
       }
+
+      _authorize(request);
 
       if (request.method == 'GET' && request.uri.path == ApiRoutes.products) {
         final products = await _requireProductRepository().loadProducts();
@@ -107,9 +113,25 @@ class LocalServer {
 
       request.response.statusCode = HttpStatus.notFound;
       await _sendJson(request.response, {'error': 'Not found'});
+    } on HttpException catch (error) {
+      request.response.statusCode = error.message == 'Unauthorized'
+          ? HttpStatus.unauthorized
+          : HttpStatus.badRequest;
+      await _sendJson(request.response, {'error': error.message});
     } catch (error) {
       request.response.statusCode = HttpStatus.internalServerError;
       await _sendJson(request.response, {'error': error.toString()});
+    }
+  }
+
+  void _authorize(HttpRequest request) {
+    final token = request.headers.value(ServerConstants.authHeader);
+    final expectedToken = _accessToken;
+    if (expectedToken == null || expectedToken.isEmpty) {
+      throw StateError('Access token is not configured.');
+    }
+    if (token != expectedToken) {
+      throw const HttpException('Unauthorized');
     }
   }
 
@@ -173,7 +195,10 @@ class LocalServer {
       'Access-Control-Allow-Methods',
       'GET, POST, PATCH, OPTIONS',
     );
-    response.headers.set('Access-Control-Allow-Headers', 'Content-Type');
+    response.headers.set(
+      'Access-Control-Allow-Headers',
+      'Content-Type, ${ServerConstants.authHeader}',
+    );
   }
 
   ProductRepository _requireProductRepository() {

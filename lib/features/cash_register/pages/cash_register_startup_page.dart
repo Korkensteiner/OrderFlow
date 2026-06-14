@@ -11,6 +11,7 @@ import '../../orders/providers/order_provider.dart';
 import '../../orders/repositories/order_repository.dart';
 import '../../products/providers/product_provider.dart';
 import '../../products/repositories/product_repository.dart';
+import '../../settings/providers/settings_provider.dart';
 
 class CashRegisterStartupPage extends StatefulWidget {
   const CashRegisterStartupPage({super.key});
@@ -36,11 +37,15 @@ class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
   Future<void> _startup() async {
     final productProvider = context.read<ProductProvider>();
     final orderProvider = context.read<OrderProvider>();
+    final settingsProvider = context.read<SettingsProvider>();
     final database = DatabaseService();
 
     try {
       await _runStep('Datenbank wird gestartet...', 0.25, () async {
         await database.open();
+      });
+      await _runStep('Einstellungen werden geladen...', 0.35, () async {
+        await settingsProvider.load();
       });
       await _runStep('Produkt-Repository wird initialisiert...', 0.45, () {
         productProvider.initialize(ProductRepository(database: database));
@@ -60,6 +65,7 @@ class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
         return LocalServer().start(
           productRepository: productProvider.repository,
           orderRepository: orderProvider.repository,
+          accessToken: settingsProvider.accessToken,
           onOrdersChanged: orderProvider.load,
         );
       });

@@ -53,6 +53,25 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 16),
               TextFormField(
+                key: ValueKey(settings.accessToken),
+                initialValue: settings.accessToken,
+                decoration: const InputDecoration(labelText: 'Zugriffstoken'),
+                onFieldSubmitted: (token) {
+                  if (token.trim().isNotEmpty) {
+                    settings.update(token: token.trim());
+                  }
+                },
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: settings.regenerateToken,
+                  child: const Text('Neues Token erzeugen'),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
                 key: ValueKey(settings.port),
                 initialValue: settings.port.toString(),
                 keyboardType: TextInputType.number,

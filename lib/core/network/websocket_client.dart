@@ -10,9 +10,12 @@ class WebsocketClient {
 
   Stream<WebsocketEvent> get events => _controller.stream;
 
-  Future<void> connect(String url) async {
+  Future<void> connect(String url, {required String accessToken}) async {
     await close();
-    _socket = await WebSocket.connect(url);
+    _socket = await WebSocket.connect(
+      url,
+      headers: {'x-orderflow-token': accessToken},
+    );
     _socket!.listen(
       (message) {
         final decoded = Map<String, Object?>.from(

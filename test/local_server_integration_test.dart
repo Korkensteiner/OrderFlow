@@ -14,6 +14,7 @@ import 'package:orderflow/shared/models/order_item.dart';
 import 'package:orderflow/shared/models/product.dart';
 
 void main() {
+  const accessToken = 'test-token';
   late DatabaseService database;
   late ProductRepository productRepository;
   late OrderRepository orderRepository;
@@ -45,9 +46,13 @@ void main() {
     await server.start(
       productRepository: productRepository,
       orderRepository: orderRepository,
+      accessToken: accessToken,
       port: 0,
     );
-    apiClient = ApiClient(baseUrl: 'http://127.0.0.1:${server.port}');
+    apiClient = ApiClient(
+      baseUrl: 'http://127.0.0.1:${server.port}',
+      accessToken: accessToken,
+    );
   });
 
   tearDown(() async {
@@ -118,6 +123,7 @@ void main() {
     addTearDown(websocketClient.dispose);
     await websocketClient.connect(
       'ws://127.0.0.1:${server.port}${ServerConstants.websocketPath}',
+      accessToken: accessToken,
     );
 
     final firstEvent = websocketClient.events.first.timeout(
@@ -146,5 +152,18 @@ void main() {
     expect(statusEvent.type, 'order_status_updated');
     expect(statusEvent.payload, containsPair('orderId', order.id));
     expect(statusEvent.payload, containsPair('status', 'finished'));
+  });
+
+  test('rejects API requests without the correct token', () async {
+    final unauthorizedClient = ApiClient(
+      baseUrl: 'http://127.0.0.1:${server.port}',
+      accessToken: 'wrong-token',
+    );
+    addTearDown(unauthorizedClient.close);
+
+    expect(
+      unauthorizedClient.loadProducts(),
+      throwsA(isA<Exception>()),
+    );
   });
 }

@@ -43,4 +43,11 @@ void main() {
     expect(settings, containsPair('mode', 'client'));
     expect(settings, containsPair('port', '8080'));
   });
+
+  test('replaces existing access token values', () async {
+    await repository.setValue('access_token', 'one');
+    await repository.setValue('access_token', 'two');
+
+    expect(await repository.getValue('access_token'), 'two');
+  });
 }

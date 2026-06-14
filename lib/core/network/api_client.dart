@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../../shared/constants/server_constants.dart';
 import '../../shared/dto/create_order_request.dart';
 import '../../shared/dto/update_status_request.dart';
 import '../../shared/models/order.dart';
@@ -8,10 +9,14 @@ import '../../shared/models/product.dart';
 import '../server/api_routes.dart';
 
 class ApiClient {
-  ApiClient({required this.baseUrl, HttpClient? httpClient})
-    : _httpClient = httpClient ?? HttpClient();
+  ApiClient({
+    required this.baseUrl,
+    required this.accessToken,
+    HttpClient? httpClient,
+  }) : _httpClient = httpClient ?? HttpClient();
 
   final String baseUrl;
+  final String accessToken;
   final HttpClient _httpClient;
 
   Future<List<Product>> loadProducts() async {
@@ -65,6 +70,7 @@ class ApiClient {
       Uri.parse('$baseUrl$path'),
     );
     request.headers.contentType = ContentType.json;
+    request.headers.set(ServerConstants.authHeader, accessToken);
     if (body != null) {
       request.write(jsonEncode(body));
     }

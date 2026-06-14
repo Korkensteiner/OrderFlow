@@ -53,30 +53,35 @@ class _CocktailBarPageState extends State<CocktailBarPage> {
 
     try {
       final settings = context.read<SettingsProvider>();
+      final barOrders = context.read<BarOrdersProvider>();
       await settings.load();
       final host = settings.host;
       final port = settings.port;
+      final accessToken = settings.accessToken;
       final baseUrl = _normalizeBaseUrl(host, port);
       final websocketUrl = _websocketUrl(host, port);
-      final apiClient = ApiClient(baseUrl: baseUrl);
+      final apiClient = ApiClient(
+        baseUrl: baseUrl,
+        accessToken: accessToken,
+      );
 
       final orders = await apiClient.loadOpenOrders();
       if (!mounted) {
         return;
       }
-      context.read<BarOrdersProvider>().replaceAll(orders);
+      barOrders.replaceAll(orders);
 
       await _eventSubscription?.cancel();
-      await _websocketClient.connect(websocketUrl);
+      await _websocketClient.connect(websocketUrl, accessToken: accessToken);
       _eventSubscription = _websocketClient.events.listen((event) {
         if (event.type == 'order_created') {
           final order = Order.fromJson(
             Map<String, Object?>.from(event.payload['order'] as Map),
           );
-          context.read<BarOrdersProvider>().upsert(order);
+          barOrders.upsert(order);
         }
         if (event.type == 'order_status_updated') {
-          context.read<BarOrdersProvider>().updateStatus(
+          barOrders.updateStatus(
             event.payload['orderId'] as String,
             OrderStatus.values.byName(event.payload['status'] as String),
           );

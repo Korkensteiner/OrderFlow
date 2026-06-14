@@ -87,22 +87,30 @@ void main() {
   });
 
   test('serializes and parses host connection QR payloads', () {
-    const payload = HostConnectionPayload(host: '10.0.0.75', port: 8080);
+    const payload = HostConnectionPayload(
+      host: '10.0.0.75',
+      port: 8080,
+      token: 'secret-token',
+    );
 
     final parsed = HostConnectionPayload.tryParse(payload.qrData);
 
     expect(parsed, isNotNull);
     expect(parsed!.host, '10.0.0.75');
     expect(parsed.port, 8080);
+    expect(parsed.token, 'secret-token');
     expect(parsed.httpUrl, 'http://10.0.0.75:8080');
   });
 
   test('parses http host urls as connection payloads', () {
-    final parsed = HostConnectionPayload.tryParse('http://10.0.0.75:8080');
+    final parsed = HostConnectionPayload.tryParse(
+      'http://10.0.0.75:8080?token=secret-token',
+    );
 
     expect(parsed, isNotNull);
     expect(parsed!.host, '10.0.0.75');
     expect(parsed.port, 8080);
+    expect(parsed.token, 'secret-token');
   });
 
   test('rejects invalid host connection payloads', () {
