@@ -31,13 +31,13 @@ void main() {
     const request = CreateOrderRequest(
       items: [OrderItem(product: product, quantity: 2)],
       paidCents: 1200,
-      tipCents: 150,
+      changeCents: 100,
     );
 
     final parsed = CreateOrderRequest.fromJson(request.toJson());
 
     expect(parsed.paidCents, 1200);
-    expect(parsed.tipCents, 150);
+    expect(parsed.changeCents, 100);
     expect(parsed.items.single.product.id, 'spritz');
     expect(parsed.items.single.quantity, 2);
   });
@@ -50,6 +50,7 @@ void main() {
       items: const [OrderItem(product: product, quantity: 2)],
       status: OrderStatus.inWork,
       paidCents: 1300,
+      changeCents: 40,
       tipCents: 100,
     );
 
@@ -59,7 +60,8 @@ void main() {
     expect(parsed.dailyNumber, 7);
     expect(parsed.status, OrderStatus.inWork);
     expect(parsed.totalCents, 1200);
-    expect(parsed.changeCents, 100);
+    expect(parsed.changeCents, 40);
+    expect(parsed.tipCents, 100);
     expect(parsed.items.single.product.name, 'Spritz');
   });
 

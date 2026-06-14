@@ -9,6 +9,7 @@ class Order {
     required this.items,
     this.status = OrderStatus.newIn,
     this.paidCents = 0,
+    this.changeCents = 0,
     this.tipCents = 0,
   });
 
@@ -18,13 +19,10 @@ class Order {
   final List<OrderItem> items;
   final OrderStatus status;
   final int paidCents;
+  final int changeCents;
   final int tipCents;
 
   int get totalCents => items.fold(0, (sum, item) => sum + item.totalCents);
-  int get changeCents {
-    final change = paidCents - totalCents;
-    return change < 0 ? 0 : change;
-  }
 
   factory Order.fromJson(Map<String, Object?> json) {
     final rawItems = json['items'] as List;
@@ -41,6 +39,7 @@ class Order {
           .toList(growable: false),
       status: OrderStatus.values.byName(json['status'] as String),
       paidCents: json['paidCents'] as int? ?? 0,
+      changeCents: json['changeCents'] as int? ?? 0,
       tipCents: json['tipCents'] as int? ?? 0,
     );
   }
@@ -53,9 +52,9 @@ class Order {
       'items': items.map((item) => item.toJson()).toList(growable: false),
       'status': status.name,
       'paidCents': paidCents,
+      'changeCents': changeCents,
       'tipCents': tipCents,
       'totalCents': totalCents,
-      'changeCents': changeCents,
     };
   }
 
@@ -64,6 +63,7 @@ class Order {
     List<OrderItem>? items,
     OrderStatus? status,
     int? paidCents,
+    int? changeCents,
     int? tipCents,
   }) {
     return Order(
@@ -73,6 +73,7 @@ class Order {
       items: items ?? this.items,
       status: status ?? this.status,
       paidCents: paidCents ?? this.paidCents,
+      changeCents: changeCents ?? this.changeCents,
       tipCents: tipCents ?? this.tipCents,
     );
   }

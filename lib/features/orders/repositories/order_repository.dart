@@ -4,6 +4,7 @@ import '../../../core/database/database_service.dart';
 import '../../../core/database/database_tables.dart';
 import '../../../shared/enums/order_status.dart';
 import '../../../shared/enums/product_category.dart';
+import '../../../shared/models/cash_payment.dart';
 import '../../../shared/models/order.dart';
 import '../../../shared/models/order_item.dart';
 import '../../../shared/models/product.dart';
@@ -32,6 +33,7 @@ class OrderRepository {
           items: List.unmodifiable(items),
           status: OrderStatus.values.byName(row['status'] as String),
           paidCents: row['received_money'] as int,
+          changeCents: row['change_money'] as int,
           tipCents: row['tip'] as int,
         ),
       );
@@ -42,19 +44,32 @@ class OrderRepository {
   Future<Order> createOrder({
     required List<OrderItem> items,
     required int paidCents,
-    int tipCents = 0,
+    int changeCents = 0,
   }) async {
     final now = _now();
     return _database.transaction((txn) async {
       final orderId = await _nextOrderId(txn);
       final dailyNumber = await _nextDailyNumber(txn, now);
+      final totalCents = items.fold<int>(
+        0,
+        (sum, item) => sum + item.totalCents,
+      );
+      final payment = CashPayment(
+        totalCents: totalCents,
+        receivedCents: paidCents,
+        finalPaidCents: paidCents - changeCents,
+      );
+      if (!payment.isValid) {
+        throw ArgumentError('Invalid payment amounts.');
+      }
       final order = Order(
         id: orderId,
         dailyNumber: dailyNumber,
         createdAt: now,
         items: List.unmodifiable(items),
-        paidCents: paidCents,
-        tipCents: tipCents,
+        paidCents: payment.receivedCents,
+        changeCents: payment.changeCents,
+        tipCents: payment.tipCents,
       );
       await txn.insert(DatabaseTables.orders, _orderToDatabase(order));
       for (var index = 0; index < items.length; index++) {

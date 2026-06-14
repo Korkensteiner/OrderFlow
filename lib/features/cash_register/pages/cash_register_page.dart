@@ -6,6 +6,7 @@ import '../../../core/services/device_info_service.dart';
 import '../../../core/server/local_server.dart';
 import '../../../shared/constants/routes.dart';
 import '../../../shared/dto/host_connection_payload.dart';
+import '../../../shared/models/cash_payment.dart';
 import '../../orders/providers/order_provider.dart';
 import '../../products/providers/product_provider.dart';
 import '../providers/cart_provider.dart';
@@ -18,10 +19,14 @@ class CashRegisterPage extends StatelessWidget {
 
   static const _deviceInfoService = DeviceInfoService();
 
-  Future<void> _checkout(BuildContext context) async {
+  Future<void> _checkout(BuildContext context, CashPayment payment) async {
     final cart = context.read<CartProvider>();
     final orderProvider = context.read<OrderProvider>();
-    final order = await orderProvider.create(cart.items, cart.totalCents);
+    final order = await orderProvider.create(
+      cart.items,
+      paidCents: payment.receivedCents,
+      changeCents: payment.changeCents,
+    );
     cart.clear();
     if (!context.mounted) {
       return;
@@ -94,8 +99,8 @@ class CashRegisterPage extends StatelessWidget {
                       PaymentPanel(
                         totalCents: cart.totalCents,
                         canCheckout: cart.items.isNotEmpty,
-                        onCheckout: () {
-                          _checkout(context);
+                        onCheckout: (payment) {
+                          _checkout(context, payment);
                         },
                       ),
                     ],

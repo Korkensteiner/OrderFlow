@@ -7,8 +7,7 @@ import '../../../shared/models/order_item.dart';
 import '../repositories/order_repository.dart';
 
 class OrderProvider extends ChangeNotifier {
-  OrderProvider({OrderRepository? repository})
-    : _repository = repository;
+  OrderProvider({this._repository});
 
   OrderRepository? _repository;
   List<Order> _orders = const [];
@@ -28,10 +27,15 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<Order> create(List<OrderItem> items, int paidCents) async {
+  Future<Order> create(
+    List<OrderItem> items, {
+    required int paidCents,
+    int changeCents = 0,
+  }) async {
     final order = await _requireRepository().createOrder(
       items: items,
       paidCents: paidCents,
+      changeCents: changeCents,
     );
     await load();
     LocalServer().broadcastOrderCreated(order.toJson());

@@ -130,7 +130,7 @@ class LocalServer {
     final order = await _requireOrderRepository().createOrder(
       items: createRequest.items,
       paidCents: createRequest.paidCents,
-      tipCents: createRequest.tipCents,
+      changeCents: createRequest.changeCents,
     );
     await _onOrdersChanged?.call();
     broadcastOrderCreated(order.toJson());

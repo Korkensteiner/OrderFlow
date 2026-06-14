@@ -70,7 +70,7 @@ void main() {
       const CreateOrderRequest(
         items: [OrderItem(product: spritz, quantity: 2)],
         paidCents: 1300,
-        tipCents: 100,
+        changeCents: 0,
       ),
     );
 
@@ -127,6 +127,7 @@ void main() {
       const CreateOrderRequest(
         items: [OrderItem(product: spritz)],
         paidCents: 600,
+        changeCents: 0,
       ),
     );
 

@@ -4,12 +4,12 @@ class CreateOrderRequest {
   const CreateOrderRequest({
     required this.items,
     required this.paidCents,
-    this.tipCents = 0,
+    this.changeCents = 0,
   });
 
   final List<OrderItem> items;
   final int paidCents;
-  final int tipCents;
+  final int changeCents;
 
   factory CreateOrderRequest.fromJson(Map<String, Object?> json) {
     final rawItems = json['items'] as List;
@@ -22,7 +22,7 @@ class CreateOrderRequest {
           )
           .toList(growable: false),
       paidCents: json['paidCents'] as int,
-      tipCents: json['tipCents'] as int? ?? 0,
+      changeCents: json['changeCents'] as int? ?? 0,
     );
   }
 
@@ -30,7 +30,7 @@ class CreateOrderRequest {
     return {
       'items': items.map((item) => item.toJson()).toList(growable: false),
       'paidCents': paidCents,
-      'tipCents': tipCents,
+      'changeCents': changeCents,
     };
   }
 }

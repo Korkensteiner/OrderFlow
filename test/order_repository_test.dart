@@ -43,8 +43,8 @@ void main() {
         OrderItem(product: espresso, quantity: 2),
         OrderItem(product: toast),
       ],
-      paidCents: 1200,
-      tipCents: 150,
+      paidCents: 2000,
+      changeCents: 500,
     );
 
     final orders = await repository.loadOrders();
@@ -55,9 +55,9 @@ void main() {
     expect(savedOrder.dailyNumber, 1);
     expect(savedOrder.status, OrderStatus.newIn);
     expect(savedOrder.totalCents, 1050);
-    expect(savedOrder.paidCents, 1200);
-    expect(savedOrder.changeCents, 150);
-    expect(savedOrder.tipCents, 150);
+    expect(savedOrder.paidCents, 2000);
+    expect(savedOrder.changeCents, 500);
+    expect(savedOrder.tipCents, 450);
     expect(savedOrder.items, hasLength(2));
     expect(savedOrder.items.first.product.id, 'espresso');
     expect(savedOrder.items.first.quantity, 2);
@@ -141,13 +141,13 @@ void main() {
   test('never returns negative change', () async {
     final repository = OrderRepository(database: database);
 
-    final order = await repository.createOrder(
-      items: const [OrderItem(product: toast)],
-      paidCents: 100,
+    expect(
+      () => repository.createOrder(
+        items: const [OrderItem(product: toast)],
+        paidCents: 100,
+      ),
+      throwsArgumentError,
     );
-
-    expect(order.totalCents, 450);
-    expect(order.changeCents, 0);
   });
 
   test('keeps historical orders readable after a product is archived', () async {
@@ -168,5 +168,18 @@ void main() {
     expect(savedOrder.items.single.product.id, espresso.id);
     expect(savedOrder.items.single.product.name, 'Espresso');
     expect(savedOrder.items.single.product.isActive, isFalse);
+  });
+
+  test('rejects invalid payment amounts when return exceeds received overpayment', () async {
+    final repository = OrderRepository(database: database);
+
+    expect(
+      () => repository.createOrder(
+        items: const [OrderItem(product: espresso)],
+        paidCents: 500,
+        changeCents: 300,
+      ),
+      throwsArgumentError,
+    );
   });
 }
