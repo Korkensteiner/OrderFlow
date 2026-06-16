@@ -73,6 +73,13 @@ class DatabaseService {
             }
             await batch.commit(noResult: true);
           }
+          if (oldVersion < 4) {
+            final batch = db.batch();
+            for (final statement in DatabaseMigrations.version4Statements) {
+              batch.execute(statement);
+            }
+            await batch.commit(noResult: true);
+          }
         },
       ),
     );

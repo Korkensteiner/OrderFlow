@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/constants/product_color_palette.dart';
+import '../../../shared/constants/routes.dart';
 import '../../../shared/enums/app_mode.dart';
 import '../../../shared/enums/product_category.dart';
 import '../providers/settings_provider.dart';
@@ -25,7 +26,20 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Einstellungen')),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Zurueck',
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+              return;
+            }
+            Navigator.pushReplacementNamed(context, Routes.roleSelection);
+          },
+          icon: const Icon(Icons.arrow_back),
+        ),
+        title: const Text('Einstellungen'),
+      ),
       body: Consumer<SettingsProvider>(
         builder: (context, settings, _) {
           return ListView(

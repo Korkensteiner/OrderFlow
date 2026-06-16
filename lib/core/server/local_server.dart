@@ -3,11 +3,13 @@ import 'dart:io';
 
 import '../../features/orders/repositories/order_repository.dart';
 import '../../features/products/repositories/product_repository.dart';
+import '../../features/events/repositories/event_repository.dart';
 import '../../shared/constants/server_constants.dart';
 import '../../shared/dto/create_order_request.dart';
 import '../../shared/dto/update_status_request.dart';
 import '../../shared/dto/websocket_event.dart';
 import '../../shared/enums/order_status.dart';
+import '../../shared/models/event.dart';
 import 'api_routes.dart';
 import 'websocket_server.dart';
 
@@ -21,7 +23,9 @@ class LocalServer {
   HttpServer? _server;
   ProductRepository? _productRepository;
   OrderRepository? _orderRepository;
+  EventRepository? _eventRepository;
   Future<void> Function()? _onOrdersChanged;
+  String? Function()? _currentEventId;
   String? _accessToken;
 
   bool get isRunning => _server != null;
@@ -30,13 +34,17 @@ class LocalServer {
   Future<void> start({
     required ProductRepository productRepository,
     required OrderRepository orderRepository,
+    required EventRepository eventRepository,
     required String accessToken,
+    String? Function()? currentEventId,
     Future<void> Function()? onOrdersChanged,
     int port = ServerConstants.defaultPort,
   }) async {
     _productRepository = productRepository;
     _orderRepository = orderRepository;
+    _eventRepository = eventRepository;
     _onOrdersChanged = onOrdersChanged;
+    _currentEventId = currentEventId;
     _accessToken = accessToken;
 
     if (_server != null) {
@@ -88,6 +96,14 @@ class LocalServer {
         final products = await _requireProductRepository().loadProducts();
         await _sendJson(request.response, {
           'products': products.map((product) => product.toJson()).toList(),
+        });
+        return;
+      }
+
+      if (request.method == 'GET' && request.uri.path == ApiRoutes.activeEvent) {
+        final currentEvent = await _loadActiveEvent();
+        await _sendJson(request.response, {
+          'event': currentEvent?.toJson(),
         });
         return;
       }
@@ -215,5 +231,21 @@ class LocalServer {
       throw StateError('OrderRepository is not initialized.');
     }
     return repository;
+  }
+
+  EventRepository _requireEventRepository() {
+    final repository = _eventRepository;
+    if (repository == null) {
+      throw StateError('EventRepository is not initialized.');
+    }
+    return repository;
+  }
+
+  Future<Event?> _loadActiveEvent() async {
+    final eventId = _currentEventId?.call();
+    if (eventId == null || eventId.isEmpty) {
+      return null;
+    }
+    return _requireEventRepository().loadEventById(eventId);
   }
 }

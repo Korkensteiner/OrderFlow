@@ -19,6 +19,7 @@ class SettingsProvider extends ChangeNotifier {
   static const _tokenKey = 'access_token';
   static const _themeModeKey = 'theme_mode';
   static const _categoryColorPrefix = 'category_color_';
+  static const _currentEventIdKey = 'current_event_id';
 
   final SettingsRepository _repository;
   AppMode _mode = AppMode.host;
@@ -26,6 +27,7 @@ class SettingsProvider extends ChangeNotifier {
   int _port = ServerConstants.defaultPort;
   String _accessToken = '';
   ThemeMode _themeMode = ThemeMode.system;
+  String? _currentEventId;
   Map<ProductCategory, int> _categoryColorValues = Map.of(
     ProductColorPalette.categoryDefaults,
   );
@@ -35,6 +37,7 @@ class SettingsProvider extends ChangeNotifier {
   int get port => _port;
   String get accessToken => _accessToken;
   ThemeMode get themeMode => _themeMode;
+  String? get currentEventId => _currentEventId;
   Map<ProductCategory, int> get categoryColorValues =>
       Map.unmodifiable(_categoryColorValues);
 
@@ -50,6 +53,7 @@ class SettingsProvider extends ChangeNotifier {
     final storedPort = settings[_portKey];
     final storedToken = settings[_tokenKey];
     final storedThemeMode = settings[_themeModeKey];
+    final storedCurrentEventId = settings[_currentEventIdKey];
 
     if (storedMode != null) {
       _mode = AppMode.values.firstWhere(
@@ -75,6 +79,7 @@ class SettingsProvider extends ChangeNotifier {
         orElse: () => _themeMode,
       );
     }
+    _currentEventId = storedCurrentEventId;
     _categoryColorValues = {
       for (final category in ProductCategory.values)
         category:
@@ -90,17 +95,22 @@ class SettingsProvider extends ChangeNotifier {
     int? port,
     String? token,
     ThemeMode? themeMode,
+    String? currentEventId,
   }) async {
     _mode = mode ?? _mode;
     _host = host ?? _host;
     _port = port ?? _port;
     _accessToken = token ?? _accessToken;
     _themeMode = themeMode ?? _themeMode;
+    _currentEventId = currentEventId ?? _currentEventId;
     await _repository.setValue(_modeKey, _mode.name);
     await _repository.setValue(_hostKey, _host);
     await _repository.setValue(_portKey, _port.toString());
     await _repository.setValue(_tokenKey, _accessToken);
     await _repository.setValue(_themeModeKey, _themeMode.name);
+    if (_currentEventId != null) {
+      await _repository.setValue(_currentEventIdKey, _currentEventId!);
+    }
     notifyListeners();
   }
 

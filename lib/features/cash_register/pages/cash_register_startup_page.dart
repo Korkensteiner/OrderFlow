@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import '../../../core/database/database_service.dart';
 import '../../../core/server/local_server.dart';
 import '../../../shared/constants/routes.dart';
+import '../../events/providers/event_provider.dart';
+import '../../events/repositories/event_repository.dart';
 import '../../orders/providers/order_provider.dart';
 import '../../orders/repositories/order_repository.dart';
 import '../../products/providers/product_provider.dart';
@@ -37,6 +39,7 @@ class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
   Future<void> _startup() async {
     final productProvider = context.read<ProductProvider>();
     final orderProvider = context.read<OrderProvider>();
+    final eventProvider = context.read<EventProvider>();
     final settingsProvider = context.read<SettingsProvider>();
     final database = DatabaseService();
 
@@ -50,22 +53,38 @@ class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
       await _runStep('Produkt-Repository wird initialisiert...', 0.45, () {
         productProvider.initialize(ProductRepository(database: database));
       });
+      await _runStep('Event-Repository wird initialisiert...', 0.55, () {
+        eventProvider.initialize(EventRepository(database: database));
+      });
       await _runStep('Auftrags-Repository wird initialisiert...', 0.65, () {
-        orderProvider.initialize(OrderRepository(database: database));
+        orderProvider.initialize(
+          OrderRepository(
+            database: database,
+            currentEventId: () => eventProvider.currentEventId,
+          ),
+        );
+      });
+      await _runStep('Events werden geladen...', 0.72, () {
+        return eventProvider.loadEvents();
       });
       await _runStep('Produkte werden geladen...', 0.8, () {
         return productProvider.loadTestProducts().then((_) {
           return productProvider.loadProducts();
         });
       });
-      await _runStep('Auftraege werden geladen...', 0.95, () {
-        return orderProvider.load();
+      await _runStep('Auftraege werden geladen...', 0.95, () async {
+        if (eventProvider.currentEventId == null) {
+          return;
+        }
+        await orderProvider.load();
       });
       await _runStep('Lokaler Server wird gestartet...', 1, () {
         return LocalServer().start(
+          eventRepository: eventProvider.repository,
           productRepository: productProvider.repository,
           orderRepository: orderProvider.repository,
           accessToken: settingsProvider.accessToken,
+          currentEventId: () => eventProvider.currentEventId,
           onOrdersChanged: orderProvider.load,
         );
       });
@@ -84,7 +103,7 @@ class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
       if (!mounted) {
         return;
       }
-      Navigator.pushReplacementNamed(context, Routes.cashRegister);
+      Navigator.pushReplacementNamed(context, Routes.events);
     } catch (error, stackTrace) {
       debugPrint('Cash register startup failed: $error');
       debugPrintStack(stackTrace: stackTrace);

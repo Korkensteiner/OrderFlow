@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../shared/constants/routes.dart';
 import '../../../shared/extensions/money_extensions.dart';
+import '../../events/providers/event_provider.dart';
 import '../../products/providers/product_provider.dart';
 import '../providers/cart_provider.dart';
 import '../widgets/cart_sheet.dart';
@@ -63,6 +64,11 @@ class _CashRegisterPageState extends State<CashRegisterPage> {
             icon: const Icon(Icons.shopping_cart_outlined),
           ),
           IconButton(
+            tooltip: 'Events',
+            onPressed: () => Navigator.pushNamed(context, Routes.events),
+            icon: const Icon(Icons.event_outlined),
+          ),
+          IconButton(
             tooltip: 'Produkte',
             onPressed: () => Navigator.pushNamed(context, Routes.products),
             icon: const Icon(Icons.inventory_2_outlined),
@@ -79,15 +85,32 @@ class _CashRegisterPageState extends State<CashRegisterPage> {
           ),
         ],
       ),
-      body: Consumer2<ProductProvider, CartProvider>(
-        builder: (context, productProvider, cart, _) {
+      body: Consumer3<ProductProvider, CartProvider, EventProvider>(
+        builder: (context, productProvider, cart, events, _) {
           final theme = Theme.of(context);
           final scheme = theme.colorScheme;
+          final activeEvent = events.currentEvent;
           return Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (activeEvent != null) ...[
+                  Text(
+                    activeEvent.name,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${_dateLabel(activeEvent.startDate)} bis ${_dateLabel(activeEvent.endDate)}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 Material(
                   color: scheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(24),
@@ -163,4 +186,10 @@ class _CashRegisterPageState extends State<CashRegisterPage> {
       ),
     );
   }
+}
+
+String _dateLabel(DateTime value) {
+  final day = value.day.toString().padLeft(2, '0');
+  final month = value.month.toString().padLeft(2, '0');
+  return '$day.$month.${value.year}';
 }

@@ -3,7 +3,7 @@ import 'database_tables.dart';
 class DatabaseMigrations {
   const DatabaseMigrations._();
 
-  static const currentVersion = 3;
+  static const currentVersion = 4;
   static List<String> get statements => const [
     '''
     CREATE TABLE ${DatabaseTables.products} (
@@ -17,8 +17,18 @@ class DatabaseMigrations {
     )
     ''',
     '''
+    CREATE TABLE ${DatabaseTables.events} (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+    ''',
+    '''
     CREATE TABLE ${DatabaseTables.orders} (
       id TEXT PRIMARY KEY,
+      event_id TEXT NOT NULL,
       daily_number INTEGER NOT NULL,
       created_at TEXT NOT NULL,
       status TEXT NOT NULL,
@@ -70,6 +80,37 @@ class DatabaseMigrations {
     '''
     ALTER TABLE ${DatabaseTables.products}
     ADD COLUMN button_color INTEGER
+    ''',
+  ];
+
+  static List<String> get version4Statements => const [
+    '''
+    CREATE TABLE ${DatabaseTables.events} (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+    ''',
+    '''
+    INSERT INTO ${DatabaseTables.events} (
+      id,
+      name,
+      start_date,
+      end_date,
+      created_at
+    ) VALUES (
+      'legacy-default',
+      'Standard Event',
+      '2026-01-01T00:00:00.000',
+      '2026-01-01T23:59:59.000',
+      '2026-01-01T00:00:00.000'
+    )
+    ''',
+    '''
+    ALTER TABLE ${DatabaseTables.orders}
+    ADD COLUMN event_id TEXT NOT NULL DEFAULT 'legacy-default'
     ''',
   ];
 }

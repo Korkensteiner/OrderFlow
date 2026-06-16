@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/constants/routes.dart';
 import '../../../shared/extensions/money_extensions.dart';
 import '../../../shared/models/product.dart';
 import '../providers/product_provider.dart';
@@ -29,7 +30,20 @@ class _ProductAdminPageState extends State<ProductAdminPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Produkte')),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Zurueck',
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+              return;
+            }
+            Navigator.pushReplacementNamed(context, Routes.roleSelection);
+          },
+          icon: const Icon(Icons.arrow_back),
+        ),
+        title: const Text('Produkte'),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),

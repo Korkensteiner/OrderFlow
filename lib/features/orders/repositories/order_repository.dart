@@ -10,16 +10,24 @@ import '../../../shared/models/order_item.dart';
 import '../../../shared/models/product.dart';
 
 class OrderRepository {
-  OrderRepository({DatabaseService? database, DateTime Function()? now})
-    : _database = database ?? DatabaseService(),
-      _now = now ?? DateTime.now;
+  OrderRepository({
+    DatabaseService? database,
+    DateTime Function()? now,
+    String? Function()? currentEventId,
+  }) : _database = database ?? DatabaseService(),
+       _now = now ?? DateTime.now,
+       _currentEventId = currentEventId;
 
   final DatabaseService _database;
   final DateTime Function() _now;
+  final String? Function()? _currentEventId;
 
   Future<List<Order>> loadOrders() async {
+    final eventId = _requireCurrentEventId();
     final orderRows = await _database.query(
       DatabaseTables.orders,
+      where: 'event_id = ?',
+      whereArgs: [eventId],
       orderBy: 'created_at DESC',
     );
     final orders = <Order>[];
@@ -28,6 +36,7 @@ class OrderRepository {
       orders.add(
         Order(
           id: row['id'] as String,
+          eventId: row['event_id'] as String,
           dailyNumber: row['daily_number'] as int,
           createdAt: DateTime.parse(row['created_at'] as String),
           items: List.unmodifiable(items),
@@ -47,9 +56,10 @@ class OrderRepository {
     int changeCents = 0,
   }) async {
     final now = _now();
+    final eventId = _requireCurrentEventId();
     return _database.transaction((txn) async {
       final orderId = await _nextOrderId(txn);
-      final dailyNumber = await _nextDailyNumber(txn, now);
+      final dailyNumber = await _nextDailyNumber(txn, now, eventId);
       final totalCents = items.fold<int>(
         0,
         (sum, item) => sum + item.totalCents,
@@ -64,6 +74,7 @@ class OrderRepository {
       }
       final order = Order(
         id: orderId,
+        eventId: eventId,
         dailyNumber: dailyNumber,
         createdAt: now,
         items: List.unmodifiable(items),
@@ -141,16 +152,20 @@ class OrderRepository {
     return nextId.toString();
   }
 
-  Future<int> _nextDailyNumber(Transaction txn, DateTime createdAt) async {
+  Future<int> _nextDailyNumber(
+    Transaction txn,
+    DateTime createdAt,
+    String eventId,
+  ) async {
     final dayStart = DateTime(createdAt.year, createdAt.month, createdAt.day);
     final nextDay = dayStart.add(const Duration(days: 1));
     final rows = await txn.rawQuery(
       '''
       SELECT COALESCE(MAX(daily_number), 0) + 1 AS next_number
       FROM ${DatabaseTables.orders}
-      WHERE created_at >= ? AND created_at < ?
+      WHERE event_id = ? AND created_at >= ? AND created_at < ?
       ''',
-      [dayStart.toIso8601String(), nextDay.toIso8601String()],
+      [eventId, dayStart.toIso8601String(), nextDay.toIso8601String()],
     );
     return rows.first['next_number'] as int;
   }
@@ -194,6 +209,7 @@ class OrderRepository {
   Map<String, Object?> _orderToDatabase(Order order) {
     return {
       'id': order.id,
+      'event_id': order.eventId,
       'daily_number': order.dailyNumber,
       'created_at': order.createdAt.toIso8601String(),
       'status': order.status.name,
@@ -218,5 +234,13 @@ class OrderRepository {
       'unit_price': item.product.priceCents,
       'total_price': item.totalCents,
     };
+  }
+
+  String _requireCurrentEventId() {
+    final eventId = _currentEventId?.call();
+    if (eventId == null || eventId.isEmpty) {
+      return 'legacy-default';
+    }
+    return eventId;
   }
 }

@@ -28,6 +28,7 @@ void main() {
     final summary = repository.summarize([
       Order(
         id: '1',
+        eventId: 'summer-fest',
         dailyNumber: 1,
         createdAt: DateTime(2026, 6, 14, 10),
         items: const [OrderItem(product: product, quantity: 2)],
@@ -37,6 +38,7 @@ void main() {
       ),
       Order(
         id: '2',
+        eventId: 'summer-fest',
         dailyNumber: 2,
         createdAt: DateTime(2026, 6, 14, 11),
         items: const [OrderItem(product: product)],
@@ -46,6 +48,7 @@ void main() {
       ),
       Order(
         id: '3',
+        eventId: 'summer-fest',
         dailyNumber: 3,
         createdAt: DateTime(2026, 6, 14, 12),
         items: const [OrderItem(product: product)],

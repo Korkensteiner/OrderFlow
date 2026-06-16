@@ -4,6 +4,7 @@ import 'order_item.dart';
 class Order {
   const Order({
     required this.id,
+    required this.eventId,
     required this.dailyNumber,
     required this.createdAt,
     required this.items,
@@ -14,6 +15,7 @@ class Order {
   });
 
   final String id;
+  final String eventId;
   final int dailyNumber;
   final DateTime createdAt;
   final List<OrderItem> items;
@@ -28,6 +30,7 @@ class Order {
     final rawItems = json['items'] as List;
     return Order(
       id: json['id'] as String,
+      eventId: json['eventId'] as String? ?? 'legacy-default',
       dailyNumber: json['dailyNumber'] as int,
       createdAt: DateTime.parse(json['createdAt'] as String),
       items: rawItems
@@ -47,6 +50,7 @@ class Order {
   Map<String, Object?> toJson() {
     return {
       'id': id,
+      'eventId': eventId,
       'dailyNumber': dailyNumber,
       'createdAt': createdAt.toIso8601String(),
       'items': items.map((item) => item.toJson()).toList(growable: false),
@@ -59,6 +63,7 @@ class Order {
   }
 
   Order copyWith({
+    String? eventId,
     int? dailyNumber,
     List<OrderItem>? items,
     OrderStatus? status,
@@ -68,6 +73,7 @@ class Order {
   }) {
     return Order(
       id: id,
+      eventId: eventId ?? this.eventId,
       dailyNumber: dailyNumber ?? this.dailyNumber,
       createdAt: createdAt,
       items: items ?? this.items,

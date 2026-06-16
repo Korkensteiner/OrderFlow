@@ -4,6 +4,7 @@ import 'dart:io';
 import '../../shared/constants/server_constants.dart';
 import '../../shared/dto/create_order_request.dart';
 import '../../shared/dto/update_status_request.dart';
+import '../../shared/models/event.dart';
 import '../../shared/models/order.dart';
 import '../../shared/models/product.dart';
 import '../server/api_routes.dart';
@@ -37,6 +38,15 @@ class ApiClient {
     return rawOrders
         .map((order) => Order.fromJson(Map<String, Object?>.from(order as Map)))
         .toList(growable: false);
+  }
+
+  Future<Event?> loadActiveEvent() async {
+    final json = await _request('GET', ApiRoutes.activeEvent);
+    final rawEvent = json['event'];
+    if (rawEvent == null) {
+      return null;
+    }
+    return Event.fromJson(Map<String, Object?>.from(rawEvent as Map));
   }
 
   Future<Order> createOrder(CreateOrderRequest createOrder) async {

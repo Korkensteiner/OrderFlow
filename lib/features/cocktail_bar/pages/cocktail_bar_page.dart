@@ -9,6 +9,7 @@ import '../../../shared/constants/routes.dart';
 import '../../../shared/constants/server_constants.dart';
 import '../../../shared/dto/update_status_request.dart';
 import '../../../shared/enums/order_status.dart';
+import '../../../shared/models/event.dart';
 import '../../../shared/models/order.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../providers/bar_orders_provider.dart';
@@ -28,6 +29,7 @@ class _CocktailBarPageState extends State<CocktailBarPage> {
   bool _isLoading = true;
   String? _error;
   String? _baseUrl;
+  Event? _activeEvent;
 
   @override
   void initState() {
@@ -65,6 +67,12 @@ class _CocktailBarPageState extends State<CocktailBarPage> {
         accessToken: accessToken,
       );
 
+      Event? activeEvent;
+      try {
+        activeEvent = await apiClient.loadActiveEvent();
+      } catch (_) {
+        activeEvent = null;
+      }
       final orders = await apiClient.loadOpenOrders();
       if (!mounted) {
         return;
@@ -92,6 +100,7 @@ class _CocktailBarPageState extends State<CocktailBarPage> {
       _apiClient = apiClient;
       setState(() {
         _baseUrl = baseUrl;
+        _activeEvent = activeEvent;
         _isLoading = false;
       });
     } catch (error) {
@@ -164,7 +173,9 @@ class _CocktailBarPageState extends State<CocktailBarPage> {
           icon: const Icon(Icons.arrow_back),
         ),
         title: Text(
-          _baseUrl == null ? 'Bar' : 'Bar - $_baseUrl',
+          _activeEvent == null
+              ? (_baseUrl == null ? 'Bar' : 'Bar - $_baseUrl')
+              : 'Bar - ${_activeEvent!.name}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -219,35 +230,82 @@ class _CocktailBarPageState extends State<CocktailBarPage> {
 
                   return Consumer<BarOrdersProvider>(
                     builder: (context, orders, _) {
-                      if (!wide) {
-                        return ListView.separated(
-                          itemCount: visibleStatuses.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 20),
-                          itemBuilder: (context, index) {
-                            final status = visibleStatuses[index];
-                            return OrderStatusColumn(
-                              status: status,
-                              orders: orders.byStatus(status),
-                              onStatusChanged: _updateStatus,
-                              expanded: false,
+                      final header = _activeEvent == null
+                          ? null
+                          : Container(
+                              margin: const EdgeInsets.only(bottom: 16),
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _activeEvent!.name,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge
+                                        ?.copyWith(fontWeight: FontWeight.w800),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${_dateLabel(_activeEvent!.startDate)} bis ${_dateLabel(_activeEvent!.endDate)}',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onPrimaryContainer
+                                              .withAlpha(220),
+                                        ),
+                                  ),
+                                ],
+                              ),
                             );
-                          },
+                      if (!wide) {
+                        return ListView(
+                          children: [
+                            if (header != null) header,
+                            for (var index = 0;
+                                index < visibleStatuses.length;
+                                index++) ...[
+                              if (index > 0) const SizedBox(height: 20),
+                              OrderStatusColumn(
+                                status: visibleStatuses[index],
+                                orders: orders.byStatus(visibleStatuses[index]),
+                                onStatusChanged: _updateStatus,
+                                expanded: false,
+                              ),
+                            ],
+                          ],
                         );
                       }
 
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (final status in visibleStatuses) ...[
-                            OrderStatusColumn(
-                              status: status,
-                              orders: orders.byStatus(status),
-                              onStatusChanged: _updateStatus,
+                          if (header != null) header,
+                          Expanded(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (final status in visibleStatuses) ...[
+                                  OrderStatusColumn(
+                                    status: status,
+                                    orders: orders.byStatus(status),
+                                    onStatusChanged: _updateStatus,
+                                  ),
+                                  if (status != visibleStatuses.last)
+                                    const SizedBox(width: 12),
+                                ],
+                              ],
                             ),
-                            if (status != visibleStatuses.last)
-                              const SizedBox(width: 12),
-                          ],
+                          ),
                         ],
                       );
                     },
@@ -257,4 +315,10 @@ class _CocktailBarPageState extends State<CocktailBarPage> {
       ),
     );
   }
+}
+
+String _dateLabel(DateTime value) {
+  final day = value.day.toString().padLeft(2, '0');
+  final month = value.month.toString().padLeft(2, '0');
+  return '$day.$month.${value.year}';
 }

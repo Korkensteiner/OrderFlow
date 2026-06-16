@@ -59,6 +59,7 @@ void main() {
   test('serializes and parses orders', () {
     final order = Order(
       id: '1',
+      eventId: 'summer-fest',
       dailyNumber: 7,
       createdAt: DateTime(2026, 6, 14, 12),
       items: const [OrderItem(product: product, quantity: 2)],
@@ -71,6 +72,7 @@ void main() {
     final parsed = Order.fromJson(order.toJson());
 
     expect(parsed.id, '1');
+    expect(parsed.eventId, 'summer-fest');
     expect(parsed.dailyNumber, 7);
     expect(parsed.status, OrderStatus.inWork);
     expect(parsed.totalCents, 1200);

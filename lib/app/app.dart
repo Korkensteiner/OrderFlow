@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../features/cash_register/providers/cart_provider.dart';
 import '../features/cocktail_bar/providers/bar_orders_provider.dart';
+import '../features/events/providers/event_provider.dart';
 import '../features/orders/providers/order_provider.dart';
 import '../features/products/providers/product_provider.dart';
 import '../features/revenue/providers/revenue_provider.dart';
@@ -18,6 +19,11 @@ class OrderflowApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => SettingsProvider()..load()),
+        ChangeNotifierProxyProvider<SettingsProvider, EventProvider>(
+          create: (_) => EventProvider(),
+          update: (_, settings, events) =>
+              (events ?? EventProvider())..attachSettings(settings),
+        ),
         ChangeNotifierProvider(create: (_) => ProductProvider()),
         ChangeNotifierProvider(create: (_) => OrderProvider()),
         ChangeNotifierProxyProvider<OrderProvider, RevenueProvider>(

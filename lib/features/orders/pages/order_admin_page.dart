@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/constants/routes.dart';
 import '../../../shared/extensions/datetime_extensions.dart';
 import '../../../shared/extensions/money_extensions.dart';
 import '../../../shared/widgets/status_chip.dart';
@@ -29,7 +30,20 @@ class _OrderAdminPageState extends State<OrderAdminPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Bestellungen')),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Zurueck',
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+              return;
+            }
+            Navigator.pushReplacementNamed(context, Routes.roleSelection);
+          },
+          icon: const Icon(Icons.arrow_back),
+        ),
+        title: const Text('Bestellungen'),
+      ),
       body: Consumer<OrderProvider>(
         builder: (context, orderProvider, _) {
           final orders = orderProvider.orders;

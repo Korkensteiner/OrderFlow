@@ -28,6 +28,7 @@ void main() {
       names,
       containsAll({
         DatabaseTables.products,
+        DatabaseTables.events,
         DatabaseTables.orders,
         DatabaseTables.orderItems,
         DatabaseTables.settings,
@@ -41,7 +42,7 @@ void main() {
     );
     expect(
       orderColumns.map((row) => row['name'] as String),
-      containsAll(['id', 'daily_number', 'created_at', 'status']),
+      containsAll(['id', 'event_id', 'daily_number', 'created_at', 'status']),
     );
   });
 }

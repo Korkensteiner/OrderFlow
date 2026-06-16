@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/server/local_server.dart';
 import '../../../core/services/device_info_service.dart';
+import '../../../shared/constants/routes.dart';
 import '../../../shared/dto/host_connection_payload.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../settings/providers/settings_provider.dart';
@@ -16,7 +17,20 @@ class HostAccessPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Bar-Geraet verbinden')),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Zurueck',
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+              return;
+            }
+            Navigator.pushReplacementNamed(context, Routes.cashRegister);
+          },
+          icon: const Icon(Icons.arrow_back),
+        ),
+        title: const Text('Bar-Geraet verbinden'),
+      ),
       body: SafeArea(
         child: FutureBuilder<String>(
           future: _deviceInfoService.localIpAddress(),

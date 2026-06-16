@@ -3,6 +3,7 @@ import 'package:orderflow/core/database/database_service.dart';
 import 'package:orderflow/core/network/api_client.dart';
 import 'package:orderflow/core/network/websocket_client.dart';
 import 'package:orderflow/core/server/local_server.dart';
+import 'package:orderflow/features/events/repositories/event_repository.dart';
 import 'package:orderflow/features/orders/repositories/order_repository.dart';
 import 'package:orderflow/features/products/repositories/product_repository.dart';
 import 'package:orderflow/shared/constants/server_constants.dart';
@@ -10,12 +11,14 @@ import 'package:orderflow/shared/dto/create_order_request.dart';
 import 'package:orderflow/shared/dto/update_status_request.dart';
 import 'package:orderflow/shared/enums/order_status.dart';
 import 'package:orderflow/shared/enums/product_category.dart';
+import 'package:orderflow/shared/models/event.dart';
 import 'package:orderflow/shared/models/order_item.dart';
 import 'package:orderflow/shared/models/product.dart';
 
 void main() {
   const accessToken = 'test-token';
   late DatabaseService database;
+  late EventRepository eventRepository;
   late ProductRepository productRepository;
   late OrderRepository orderRepository;
   late LocalServer server;
@@ -36,17 +39,31 @@ void main() {
 
   setUp(() async {
     database = DatabaseService.inMemory();
+    eventRepository = EventRepository(database: database);
+    await eventRepository.saveEvent(
+      Event(
+        id: 'summer-fest',
+        name: 'Summer Fest',
+        startDate: DateTime(2026, 6, 14),
+        endDate: DateTime(2026, 6, 15, 23, 59),
+      ),
+    );
     productRepository = ProductRepository(database: database);
-    orderRepository = OrderRepository(database: database);
+    orderRepository = OrderRepository(
+      database: database,
+      currentEventId: () => 'summer-fest',
+    );
     await productRepository.saveProduct(spritz);
     await productRepository.saveProduct(toast);
 
     server = LocalServer();
     await server.stop();
     await server.start(
+      eventRepository: eventRepository,
       productRepository: productRepository,
       orderRepository: orderRepository,
       accessToken: accessToken,
+      currentEventId: () => 'summer-fest',
       port: 0,
     );
     apiClient = ApiClient(
