@@ -77,32 +77,76 @@ class _PaymentPanelState extends State<PaymentPanel> {
   Widget build(BuildContext context) {
     final payment = _payment;
     final isValid = widget.canCheckout && payment.isValid;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'Zahlung',
-            style: Theme.of(context).textTheme.titleLarge,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Offener Betrag',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: scheme.onPrimaryContainer.withAlpha(220),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  widget.totalCents.toCurrency(),
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
           Text(
-            'Zu zahlen: ${widget.totalCents.toCurrency()}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            'Bargeld vom Gast',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Wie viel Geld wurde uebergeben?',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _receivedController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Bekommen in EUR'),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+            decoration: const InputDecoration(
+              labelText: 'Erhalten',
+              hintText: 'z. B. 20,00',
+              prefixText: 'EUR ',
+            ),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          const SizedBox(height: 10),
+          _ActionChipGroup(
             children: [
               for (final amount in _receivedSuggestions)
                 OutlinedButton(
@@ -111,63 +155,93 @@ class _PaymentPanelState extends State<PaymentPanel> {
                 ),
             ],
           ),
+          const SizedBox(height: 20),
+          Text(
+            'Davon behalten',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Betrag nach Rueckgeld. Alles darueber ist Trinkgeld.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: _finalPaidController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
             decoration: const InputDecoration(
-              labelText: 'Gast gibt final in EUR',
+              labelText: 'Einbehalten',
+              hintText: 'z. B. 15,00',
+              prefixText: 'EUR ',
             ),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          const SizedBox(height: 10),
+          _ActionChipGroup(
             children: [
               OutlinedButton(
                 onPressed: _setFinalPaidToTotal,
-                child: const Text('Kein Trinkgeld'),
+                child: const Text('Nur Rechnungsbetrag'),
               ),
               if (_payment.receivedCents >= widget.totalCents)
                 OutlinedButton(
                   onPressed: () => _setFinalPaid(_payment.receivedCents),
-                  child: Text(
-                    'Gast gibt alles ${_payment.receivedCents.toCurrency()}',
-                  ),
+                  child: Text('Gesamtes Bargeld behalten'),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Retour: ${payment.changeCents.toCurrency()}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Trinkgeld: ${payment.tipCents.toCurrency()}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: _PaymentSummaryCard(
+                  label: 'Rueckgeld',
+                  value: payment.changeCents.toCurrency(),
+                  backgroundColor: scheme.surfaceContainerHighest,
+                  foregroundColor: scheme.onSurface,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _PaymentSummaryCard(
+                  label: 'Trinkgeld',
+                  value: payment.tipCents.toCurrency(),
+                  backgroundColor: payment.tipCents > 0
+                      ? scheme.tertiaryContainer
+                      : scheme.surfaceContainerHighest,
+                  foregroundColor: payment.tipCents > 0
+                      ? scheme.onTertiaryContainer
+                      : scheme.onSurface,
+                ),
+              ),
+            ],
           ),
           if (payment.outstandingCents > 0) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 12),
             Text(
-              'Es fehlen ${payment.outstandingCents.toCurrency()}.',
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              'Es fehlen noch ${payment.outstandingCents.toCurrency()}.',
+              style: TextStyle(color: scheme.error, fontWeight: FontWeight.w600),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ] else if (payment.finalPaidCents > payment.receivedCents) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 12),
             Text(
-              'Finalbetrag ist groesser als bekommen.',
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              'Der einbehaltene Betrag ist hoeher als das erhaltene Bargeld.',
+              style: TextStyle(color: scheme.error, fontWeight: FontWeight.w600),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ],
+          const SizedBox(height: 20),
           AppButton(
-            label: 'Auftrag abschliessen',
+            label: 'Zahlung abschliessen',
             onPressed: isValid ? () => widget.onCheckout(payment) : null,
           ),
         ],
@@ -228,5 +302,59 @@ class _PaymentPanelState extends State<PaymentPanel> {
       return cents;
     }
     return cents + step - remainder;
+  }
+}
+
+class _ActionChipGroup extends StatelessWidget {
+  const _ActionChipGroup({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(spacing: 10, runSpacing: 10, children: children);
+  }
+}
+
+class _PaymentSummaryCard extends StatelessWidget {
+  const _PaymentSummaryCard({
+    required this.label,
+    required this.value,
+    required this.backgroundColor,
+    required this.foregroundColor,
+  });
+
+  final String label;
+  final String value;
+  final Color backgroundColor;
+  final Color foregroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.labelLarge?.copyWith(color: foregroundColor),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: foregroundColor,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

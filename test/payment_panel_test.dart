@@ -27,10 +27,10 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), '15');
     await tester.pump();
 
-    expect(find.text('Retour: 5.00 EUR'), findsOneWidget);
-    expect(find.text('Trinkgeld: 4.50 EUR'), findsOneWidget);
+    expect(find.text('5.00 EUR'), findsOneWidget);
+    expect(find.text('4.50 EUR'), findsOneWidget);
 
-    await tester.tap(find.text('Auftrag abschliessen'));
+    await tester.tap(find.text('Zahlung abschliessen'));
     await tester.pump();
 
     expect(submittedPayment, isNotNull);
@@ -59,7 +59,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), '10');
     await tester.pump();
 
-    expect(find.text('Es fehlen 0.50 EUR.'), findsOneWidget);
+    expect(find.text('Es fehlen noch 0.50 EUR.'), findsOneWidget);
 
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
@@ -86,17 +86,17 @@ void main() {
     await tester.tap(find.text('20.00 EUR'));
     await tester.pump();
 
-    await tester.tap(find.text('Gast gibt alles 20.00 EUR'));
+    await tester.tap(find.text('Gesamtes Bargeld behalten'));
     await tester.pump();
 
-    expect(find.text('Trinkgeld: 9.50 EUR'), findsOneWidget);
-    expect(find.text('Retour: 0.00 EUR'), findsOneWidget);
+    expect(find.text('9.50 EUR'), findsOneWidget);
+    expect(find.text('0.00 EUR'), findsOneWidget);
 
-    await tester.tap(find.text('Kein Trinkgeld'));
+    await tester.tap(find.text('Nur Rechnungsbetrag'));
     await tester.pump();
 
-    expect(find.text('Trinkgeld: 0.00 EUR'), findsOneWidget);
-    expect(find.text('Retour: 9.50 EUR'), findsOneWidget);
+    expect(find.text('0.00 EUR'), findsOneWidget);
+    expect(find.text('9.50 EUR'), findsOneWidget);
   });
 
   testWidgets('shows invalid state when final amount exceeds received', (
@@ -118,7 +118,10 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), '12');
     await tester.pump();
 
-    expect(find.text('Finalbetrag ist groesser als bekommen.'), findsOneWidget);
+    expect(
+      find.text('Der einbehaltene Betrag ist hoeher als das erhaltene Bargeld.'),
+      findsOneWidget,
+    );
 
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
