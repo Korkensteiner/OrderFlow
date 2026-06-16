@@ -11,10 +11,58 @@ class ProductRepository {
 
   static const List<Product> _testProducts = [
     Product(
+      id: 'apfelsaft',
+      name: 'Apfelsaft',
+      priceCents: 320,
+      category: ProductCategory.alcoholFree,
+    ),
+    Product(
       id: 'cola',
       name: 'Cola',
       priceCents: 250,
       category: ProductCategory.alcoholFree,
+    ),
+    Product(
+      id: 'eistee',
+      name: 'Eistee',
+      priceCents: 300,
+      category: ProductCategory.alcoholFree,
+    ),
+    Product(
+      id: 'wasser',
+      name: 'Wasser',
+      priceCents: 200,
+      category: ProductCategory.alcoholFree,
+    ),
+    Product(
+      id: 'bier',
+      name: 'Bier',
+      priceCents: 420,
+      category: ProductCategory.alcoholic,
+    ),
+    Product(
+      id: 'gin-tonic',
+      name: 'Gin Tonic',
+      priceCents: 750,
+      category: ProductCategory.alcoholic,
+    ),
+    Product(
+      id: 'wein-rot',
+      name: 'Rotwein',
+      priceCents: 520,
+      category: ProductCategory.alcoholic,
+    ),
+    Product(
+      id: 'mojito',
+      name: 'Mojito',
+      priceCents: 780,
+      category: ProductCategory.cocktail,
+    ),
+    Product(
+      id: 'pina-colada',
+      name: 'Pina Colada',
+      priceCents: 820,
+      category: ProductCategory.cocktail,
     ),
     Product(
       id: 'spritz',
@@ -23,10 +71,34 @@ class ProductRepository {
       category: ProductCategory.cocktail,
     ),
     Product(
+      id: 'burger',
+      name: 'Burger',
+      priceCents: 890,
+      category: ProductCategory.food,
+    ),
+    Product(
+      id: 'pommes',
+      name: 'Pommes',
+      priceCents: 430,
+      category: ProductCategory.food,
+    ),
+    Product(
+      id: 'pizza-salami',
+      name: 'Pizza Salami',
+      priceCents: 950,
+      category: ProductCategory.food,
+    ),
+    Product(
       id: 'toast',
       name: 'Toast',
       priceCents: 450,
       category: ProductCategory.food,
+    ),
+    Product(
+      id: 'meter',
+      name: 'Meter',
+      priceCents: 4000,
+      category: ProductCategory.special,
     ),
   ];
 

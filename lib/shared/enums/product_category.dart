@@ -2,7 +2,8 @@ enum ProductCategory {
   alcoholFree('Alkoholfrei', 0),
   food('Essen', 1),
   cocktail('Cocktail', 2),
-  alcoholic('Alkoholisch', 3);
+  alcoholic('Alkoholisch', 3),
+  special('Spezial', 4);
 
   const ProductCategory(this.label, this.sortOrder);
   final String label;
@@ -20,6 +21,8 @@ enum ProductCategory {
         return ProductCategory.cocktail;
       case 'alcoholic':
         return ProductCategory.alcoholic;
+      case 'special':
+        return ProductCategory.special;
     }
     return ProductCategory.alcoholFree;
   }

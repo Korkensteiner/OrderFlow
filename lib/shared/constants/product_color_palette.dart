@@ -23,6 +23,7 @@ class ProductColorPalette {
     ProductCategory.food: 0xFF81C784,
     ProductCategory.cocktail: 0xFFBA68C8,
     ProductCategory.alcoholic: 0xFFFFB74D,
+    ProductCategory.special: 0xFFE57373,
   };
 
   static Color? fromValue(int? colorValue) {
