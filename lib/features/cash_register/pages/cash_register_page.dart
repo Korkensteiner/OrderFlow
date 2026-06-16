@@ -1,18 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
-import '../../../core/services/device_info_service.dart';
-import '../../../core/server/local_server.dart';
 import '../../../shared/constants/routes.dart';
-import '../../../shared/dto/host_connection_payload.dart';
-import '../../../shared/models/cash_payment.dart';
-import '../../orders/providers/order_provider.dart';
+import '../../../shared/extensions/money_extensions.dart';
 import '../../products/providers/product_provider.dart';
-import '../../settings/providers/settings_provider.dart';
 import '../providers/cart_provider.dart';
-import '../widgets/cart_summary.dart';
-import '../widgets/payment_panel.dart';
+import '../widgets/cart_sheet.dart';
 import '../widgets/product_grid.dart';
 
 class CashRegisterPage extends StatefulWidget {
@@ -23,24 +16,17 @@ class CashRegisterPage extends StatefulWidget {
 }
 
 class _CashRegisterPageState extends State<CashRegisterPage> {
-  bool _showQrCode = false;
-
-  static const _deviceInfoService = DeviceInfoService();
-
-  Future<void> _checkout(BuildContext context, CashPayment payment) async {
-    final cart = context.read<CartProvider>();
-    final orderProvider = context.read<OrderProvider>();
-    final order = await orderProvider.create(
-      cart.items,
-      paidCents: payment.receivedCents,
-      changeCents: payment.changeCents,
-    );
-    cart.clear();
-    if (!context.mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Auftrag ${order.dailyNumber} wurde erfasst.')),
+  Future<void> _openCartModal(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) {
+        return const FractionallySizedBox(
+          heightFactor: 0.92,
+          child: CartSheet(),
+        );
+      },
     );
   }
 
@@ -67,6 +53,16 @@ class _CashRegisterPageState extends State<CashRegisterPage> {
             icon: const Icon(Icons.receipt_long_outlined),
           ),
           IconButton(
+            tooltip: 'Bar verbinden',
+            onPressed: () => Navigator.pushNamed(context, Routes.hostAccess),
+            icon: const Icon(Icons.qr_code_2_outlined),
+          ),
+          IconButton(
+            tooltip: 'Warenkorb',
+            onPressed: () => _openCartModal(context),
+            icon: const Icon(Icons.shopping_cart_outlined),
+          ),
+          IconButton(
             tooltip: 'Produkte',
             onPressed: () => Navigator.pushNamed(context, Routes.products),
             icon: const Icon(Icons.inventory_2_outlined),
@@ -83,152 +79,85 @@ class _CashRegisterPageState extends State<CashRegisterPage> {
           ),
         ],
       ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 900;
-
-          return FutureBuilder<String>(
-            future: _deviceInfoService.localIpAddress(),
-            builder: (context, snapshot) {
-              final host = snapshot.data;
-              return Consumer3<ProductProvider, CartProvider, SettingsProvider>(
-                builder: (context, productProvider, cart, settings, _) {
-                  final payload = host == null
-                      ? null
-                      : HostConnectionPayload(
-                          host: host,
-                          port: LocalServer().port,
-                          token: settings.accessToken,
-                        );
-                  final hostAddress =
-                      payload?.httpUrl ?? 'Host wird ermittelt...';
-                  final sidePanel = Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CartSummary(
-                        items: cart.items,
-                        totalCents: cart.totalCents,
+      body: Consumer2<ProductProvider, CartProvider>(
+        builder: (context, productProvider, cart, _) {
+          final theme = Theme.of(context);
+          final scheme = theme.colorScheme;
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Material(
+                  color: scheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(24),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(24),
+                    onTap: () => _openCartModal(context),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 18,
                       ),
-                      const SizedBox(height: 16),
-                      PaymentPanel(
-                        totalCents: cart.totalCents,
-                        canCheckout: cart.items.isNotEmpty,
-                        onCheckout: (payment) {
-                          _checkout(context, payment);
-                        },
-                      ),
-                    ],
-                  );
-
-                  return Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Wrap(
-                              spacing: 16,
-                              runSpacing: 12,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              alignment: WrapAlignment.spaceBetween,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: scheme.secondary,
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Icon(
+                              Icons.shopping_cart_checkout_outlined,
+                              color: scheme.onSecondary,
+                              size: 30,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 420,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Text(
-                                        'Bar-Geraet verbinden',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Host erreichbar unter $hostAddress',
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      OutlinedButton.icon(
-                                        onPressed: payload == null
-                                            ? null
-                                            : () {
-                                                setState(() {
-                                                  _showQrCode = !_showQrCode;
-                                                });
-                                              },
-                                        icon: Icon(
-                                          _showQrCode
-                                              ? Icons.visibility_off_outlined
-                                              : Icons.qr_code_2_outlined,
-                                        ),
-                                        label: Text(
-                                          _showQrCode
-                                              ? 'QR-Code ausblenden'
-                                              : 'QR-Code anzeigen',
-                                        ),
-                                      ),
-                                    ],
+                                Text(
+                                  'Warenkorb',
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: scheme.onSecondaryContainer,
                                   ),
                                 ),
-                                if (payload != null && _showQrCode)
-                                  QrImageView(
-                                    data: payload.qrData,
-                                    size: 160,
-                                    backgroundColor: Colors.white,
+                                const SizedBox(height: 4),
+                                Text(
+                                  cart.itemCount == 0
+                                      ? 'Antippen zum Oeffnen'
+                                      : '${cart.itemCount} Artikel • ${cart.totalCents.toCurrency()}',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: scheme.onSecondaryContainer
+                                        .withAlpha(220),
                                   ),
+                                ),
                               ],
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        Expanded(
-                          child: wide
-                              ? Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      child: ProductGrid(
-                                        products: productProvider.products,
-                                        onSelected: cart.addProduct,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 16),
-                                    SizedBox(
-                                      width: 320,
-                                      child: SingleChildScrollView(
-                                        child: sidePanel,
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              : ListView(
-                                  children: [
-                                    SizedBox(
-                                      height: 420,
-                                      child: ProductGrid(
-                                        products: productProvider.products,
-                                        onSelected: cart.addProduct,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    sidePanel,
-                                  ],
-                                ),
-                        ),
-                      ],
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: scheme.onSecondaryContainer,
+                            size: 34,
+                          ),
+                        ],
+                      ),
                     ),
-                  );
-                },
-              );
-            },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: ProductGrid(
+                    products: productProvider.products,
+                    onSelected: cart.addProduct,
+                  ),
+                ),
+              ],
+            ),
           );
         },
       ),

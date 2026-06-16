@@ -4,6 +4,7 @@ class Routes {
   static const roleSelection = '/';
   static const cashRegisterStartup = '/cash-register/startup';
   static const cashRegister = '/cash-register';
+  static const hostAccess = '/cash-register/host-access';
   static const scanHost = '/scan-host';
   static const cocktailBar = '/bar';
   static const products = '/products';

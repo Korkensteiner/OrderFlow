@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../features/cash_register/pages/cash_register_page.dart';
 import '../../features/cash_register/pages/cash_register_startup_page.dart';
+import '../../features/cash_register/pages/host_access_page.dart';
 import '../../features/cocktail_bar/pages/cocktail_bar_page.dart';
 import '../../features/cocktail_bar/pages/scan_host_page.dart';
 import '../../features/orders/pages/order_admin_page.dart';
@@ -20,6 +21,7 @@ class AppRouter {
     Routes.roleSelection: (_) => const RoleSelectionPage(),
     Routes.cashRegisterStartup: (_) => const CashRegisterStartupPage(),
     Routes.cashRegister: (_) => const CashRegisterPage(),
+    Routes.hostAccess: (_) => const HostAccessPage(),
     Routes.scanHost: (_) => const ScanHostPage(),
     Routes.cocktailBar: (_) => const CocktailBarPage(),
     Routes.orders: (_) => const OrderAdminPage(),
