@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/constants/product_color_palette.dart';
 import '../../../shared/enums/app_mode.dart';
+import '../../../shared/enums/product_category.dart';
 import '../providers/settings_provider.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -43,6 +45,58 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
               const SizedBox(height: 16),
+              DropdownButtonFormField<ThemeMode>(
+                initialValue: settings.themeMode,
+                decoration: const InputDecoration(labelText: 'Darstellung'),
+                items: const [
+                  DropdownMenuItem(
+                    value: ThemeMode.light,
+                    child: Text('Hell'),
+                  ),
+                  DropdownMenuItem(
+                    value: ThemeMode.dark,
+                    child: Text('Dunkel'),
+                  ),
+                  DropdownMenuItem(
+                    value: ThemeMode.system,
+                    child: Text('System'),
+                  ),
+                ],
+                onChanged: (mode) {
+                  if (mode != null) {
+                    settings.update(themeMode: mode);
+                  }
+                },
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Standardfarben pro Produkttyp',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              for (final category in ProductCategory.values) ...[
+                Text(
+                  category.label,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final colorValue in ProductColorPalette.selectableColors)
+                      _ColorOptionTile(
+                        colorValue: colorValue,
+                        isSelected:
+                            settings.categoryColorValue(category) == colorValue,
+                        onTap: () {
+                          settings.updateCategoryColor(category, colorValue);
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
               TextFormField(
                 key: ValueKey(settings.host),
                 initialValue: settings.host,
@@ -86,6 +140,47 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _ColorOptionTile extends StatelessWidget {
+  const _ColorOptionTile({
+    required this.colorValue,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final int colorValue;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Color(colorValue);
+    final foregroundColor = ThemeData.estimateBrightnessForColor(color) ==
+            Brightness.dark
+        ? Colors.white
+        : Colors.black;
+    final scheme = Theme.of(context).colorScheme;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? scheme.primary : scheme.outlineVariant,
+            width: isSelected ? 3 : 1,
+          ),
+        ),
+        child: isSelected ? Icon(Icons.check, color: foregroundColor) : null,
       ),
     );
   }

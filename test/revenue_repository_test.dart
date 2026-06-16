@@ -12,7 +12,7 @@ void main() {
     id: 'spritz',
     name: 'Spritz',
     priceCents: 600,
-    category: ProductCategory.drink,
+    category: ProductCategory.cocktail,
   );
 
   test('returns an empty summary without orders', () {

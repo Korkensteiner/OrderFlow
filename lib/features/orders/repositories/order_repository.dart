@@ -166,6 +166,7 @@ class OrderRepository {
         oi.unit_price,
         p.category,
         p.active,
+        p.button_color,
         p.created_at
       FROM ${DatabaseTables.orderItems} oi
       INNER JOIN ${DatabaseTables.products} p ON p.id = oi.product_id
@@ -180,8 +181,9 @@ class OrderRepository {
             id: row['product_id'] as String,
             name: row['product_name'] as String,
             priceCents: row['unit_price'] as int,
-            category: ProductCategory.values.byName(row['category'] as String),
+            category: ProductCategory.fromStorage(row['category'] as String),
             isActive: (row['active'] as int) == 1,
+            buttonColorValue: row['button_color'] as int?,
             createdAt: DateTime.parse(row['created_at'] as String),
           );
           return OrderItem(product: product, quantity: row['quantity'] as int);

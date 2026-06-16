@@ -17,7 +17,7 @@ class OrderflowApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        ChangeNotifierProvider(create: (_) => SettingsProvider()..load()),
         ChangeNotifierProvider(create: (_) => ProductProvider()),
         ChangeNotifierProvider(create: (_) => OrderProvider()),
         ChangeNotifierProxyProvider<OrderProvider, RevenueProvider>(
@@ -28,13 +28,16 @@ class OrderflowApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => BarOrdersProvider()),
       ],
-      child: MaterialApp(
-        title: 'Orderflow',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        routes: AppRouter.routes,
-        initialRoute: AppRouter.initialRoute,
+      child: Consumer<SettingsProvider>(
+        builder: (context, settings, _) => MaterialApp(
+          title: 'Orderflow',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: settings.themeMode,
+          routes: AppRouter.routes,
+          initialRoute: AppRouter.initialRoute,
+        ),
       ),
     );
   }

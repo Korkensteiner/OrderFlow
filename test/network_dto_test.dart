@@ -14,7 +14,8 @@ void main() {
     id: 'spritz',
     name: 'Spritz',
     priceCents: 600,
-    category: ProductCategory.drink,
+    category: ProductCategory.cocktail,
+    buttonColorValue: 0xFF7986CB,
   );
 
   test('serializes and parses products', () {
@@ -25,6 +26,19 @@ void main() {
     expect(parsed.priceCents, product.priceCents);
     expect(parsed.category, product.category);
     expect(parsed.isActive, isTrue);
+    expect(parsed.buttonColorValue, product.buttonColorValue);
+  });
+
+  test('maps legacy drink category payloads to cocktail', () {
+    final parsed = Product.fromJson({
+      'id': 'legacy-spritz',
+      'name': 'Legacy Spritz',
+      'priceCents': 600,
+      'category': 'drink',
+      'isActive': true,
+    });
+
+    expect(parsed.category, ProductCategory.cocktail);
   });
 
   test('serializes and parses create order requests', () {

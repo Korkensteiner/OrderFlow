@@ -35,7 +35,7 @@ class RoleSelectionPage extends StatelessWidget {
                       fit: BoxFit.contain,
                     ),
                     Text(
-                      'Arbeitsbereich auswaehlen',
+                      'Arbeitsbereich auswählen',
                       style: Theme.of(context).textTheme.headlineSmall,
                       textAlign: TextAlign.center,
                     ),

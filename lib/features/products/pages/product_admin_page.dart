@@ -5,6 +5,7 @@ import '../../../shared/extensions/money_extensions.dart';
 import '../../../shared/models/product.dart';
 import '../providers/product_provider.dart';
 import 'product_form_page.dart';
+import '../../settings/providers/settings_provider.dart';
 
 class ProductAdminPage extends StatefulWidget {
   const ProductAdminPage({super.key});
@@ -36,6 +37,7 @@ class _ProductAdminPageState extends State<ProductAdminPage> {
       ),
       body: Consumer<ProductProvider>(
         builder: (context, productProvider, _) {
+          final settings = context.watch<SettingsProvider>();
           final products = productProvider.adminProducts;
 
           if (products.isEmpty) {
@@ -52,6 +54,15 @@ class _ProductAdminPageState extends State<ProductAdminPage> {
                 final product = products[index];
                 return ListTile(
                   onTap: () => _openForm(product: product),
+                  leading: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color:
+                          product.buttonColor ??
+                          Color(settings.categoryColorValue(product.category)),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const SizedBox(width: 20, height: 20),
+                  ),
                   title: Text(
                     product.name,
                     maxLines: 1,

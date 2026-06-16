@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import '../enums/product_category.dart';
 
 class Product {
@@ -7,6 +9,7 @@ class Product {
     required this.priceCents,
     required this.category,
     this.isActive = true,
+    this.buttonColorValue,
     this.createdAt,
   });
 
@@ -15,15 +18,20 @@ class Product {
   final int priceCents;
   final ProductCategory category;
   final bool isActive;
+  final int? buttonColorValue;
   final DateTime? createdAt;
+
+  Color? get buttonColor =>
+      buttonColorValue == null ? null : Color(buttonColorValue!);
 
   factory Product.fromDatabase(Map<String, Object?> row) {
     return Product(
       id: row['id'] as String,
       name: row['name'] as String,
       priceCents: row['price'] as int,
-      category: ProductCategory.values.byName(row['category'] as String),
+      category: ProductCategory.fromStorage(row['category'] as String),
       isActive: (row['active'] as int) == 1,
+      buttonColorValue: row['button_color'] as int?,
       createdAt: DateTime.parse(row['created_at'] as String),
     );
   }
@@ -34,8 +42,9 @@ class Product {
       id: json['id'] as String,
       name: json['name'] as String,
       priceCents: json['priceCents'] as int,
-      category: ProductCategory.values.byName(json['category'] as String),
+      category: ProductCategory.fromStorage(json['category'] as String),
       isActive: json['isActive'] as bool? ?? true,
+      buttonColorValue: json['buttonColorValue'] as int?,
       createdAt: createdAtValue == null ? null : DateTime.parse(createdAtValue),
     );
   }
@@ -47,6 +56,7 @@ class Product {
       'price': priceCents,
       'category': category.name,
       'active': isActive ? 1 : 0,
+      'button_color': buttonColorValue,
       'created_at': (createdAt ?? DateTime.now()).toIso8601String(),
     };
   }
@@ -58,6 +68,7 @@ class Product {
       'priceCents': priceCents,
       'category': category.name,
       'isActive': isActive,
+      'buttonColorValue': buttonColorValue,
       'createdAt': createdAt?.toIso8601String(),
     };
   }
@@ -68,6 +79,7 @@ class Product {
     int? priceCents,
     ProductCategory? category,
     bool? isActive,
+    int? buttonColorValue,
     DateTime? createdAt,
   }) {
     return Product(
@@ -76,6 +88,7 @@ class Product {
       priceCents: priceCents ?? this.priceCents,
       category: category ?? this.category,
       isActive: isActive ?? this.isActive,
+      buttonColorValue: buttonColorValue ?? this.buttonColorValue,
       createdAt: createdAt ?? this.createdAt,
     );
   }

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../shared/extensions/money_extensions.dart';
 import '../../../shared/models/product.dart';
+import '../../settings/providers/settings_provider.dart';
 
 class ProductGrid extends StatelessWidget {
   const ProductGrid({
@@ -19,6 +21,7 @@ class ProductGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
     return GridView.builder(
       shrinkWrap: shrinkWrap,
       physics: physics,
@@ -31,7 +34,18 @@ class ProductGrid extends StatelessWidget {
       ),
       itemBuilder: (context, index) {
         final product = products[index];
-        return FilledButton.tonal(
+        final buttonColor =
+            product.buttonColor ??
+            Color(settings.categoryColorValue(product.category));
+        final brightness = ThemeData.estimateBrightnessForColor(buttonColor);
+        final foregroundColor = brightness == Brightness.dark
+            ? Colors.white
+            : Colors.black;
+        return FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: buttonColor,
+            foregroundColor: foregroundColor,
+          ),
           onPressed: () => onSelected(product),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

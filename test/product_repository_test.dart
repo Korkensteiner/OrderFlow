@@ -34,6 +34,7 @@ void main() {
       name: 'Wasser',
       priceCents: 200,
       category: ProductCategory.alcoholFree,
+      buttonColorValue: 0xFF4DB6AC,
     );
 
     await repository.saveProduct(product);
@@ -44,6 +45,7 @@ void main() {
     expect(savedProduct.priceCents, 200);
     expect(savedProduct.category, ProductCategory.alcoholFree);
     expect(savedProduct.isActive, isTrue);
+    expect(savedProduct.buttonColorValue, 0xFF4DB6AC);
     expect(savedProduct.createdAt, isNotNull);
   });
 
@@ -52,14 +54,15 @@ void main() {
       id: 'spritz',
       name: 'Spritz',
       priceCents: 600,
-      category: ProductCategory.drink,
+      category: ProductCategory.cocktail,
     );
     const updated = Product(
       id: 'spritz',
       name: 'Aperol Spritz',
       priceCents: 650,
-      category: ProductCategory.drink,
+      category: ProductCategory.cocktail,
       isActive: false,
+      buttonColorValue: 0xFFFFB74D,
     );
 
     await repository.saveProduct(original);
@@ -70,6 +73,7 @@ void main() {
     expect(savedProduct.name, 'Aperol Spritz');
     expect(savedProduct.priceCents, 650);
     expect(savedProduct.isActive, isFalse);
+    expect(savedProduct.buttonColorValue, 0xFFFFB74D);
   });
 
   test('does not replace existing products when loading seed data', () async {
@@ -100,6 +104,22 @@ void main() {
     );
     await repository.saveProduct(
       const Product(
+        id: 'beer',
+        name: 'Bier',
+        priceCents: 450,
+        category: ProductCategory.alcoholic,
+      ),
+    );
+    await repository.saveProduct(
+      const Product(
+        id: 'spritz',
+        name: 'Spritz',
+        priceCents: 600,
+        category: ProductCategory.cocktail,
+      ),
+    );
+    await repository.saveProduct(
+      const Product(
         id: 'cola',
         name: 'Cola',
         priceCents: 250,
@@ -121,6 +141,8 @@ void main() {
       'apple-juice',
       'cola',
       'toast',
+      'spritz',
+      'beer',
     ]);
   });
 

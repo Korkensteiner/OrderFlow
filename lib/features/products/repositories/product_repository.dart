@@ -20,7 +20,7 @@ class ProductRepository {
       id: 'spritz',
       name: 'Spritz',
       priceCents: 600,
-      category: ProductCategory.drink,
+      category: ProductCategory.cocktail,
     ),
     Product(
       id: 'toast',
@@ -35,9 +35,25 @@ class ProductRepository {
       DatabaseTables.products,
       where: includeInactive ? null : 'active = ?',
       whereArgs: includeInactive ? null : [1],
-      orderBy: 'active DESC, category ASC, name ASC',
+      orderBy: 'active DESC, name COLLATE NOCASE ASC',
     );
-    return List.unmodifiable(rows.map(Product.fromDatabase));
+    final products = rows.map(Product.fromDatabase).toList(growable: false);
+    final sorted = [...products]..sort((left, right) {
+      final activeCompare = left.isActive == right.isActive
+          ? 0
+          : (left.isActive ? -1 : 1);
+      if (activeCompare != 0) {
+        return activeCompare;
+      }
+      final categoryCompare = left.category.sortOrder.compareTo(
+        right.category.sortOrder,
+      );
+      if (categoryCompare != 0) {
+        return categoryCompare;
+      }
+      return left.name.toLowerCase().compareTo(right.name.toLowerCase());
+    });
+    return List.unmodifiable(sorted);
   }
 
   Future<void> saveProduct(Product product) async {

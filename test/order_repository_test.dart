@@ -15,7 +15,7 @@ void main() {
     id: 'espresso',
     name: 'Espresso',
     priceCents: 300,
-    category: ProductCategory.drink,
+    category: ProductCategory.alcoholic,
   );
   const toast = Product(
     id: 'toast',
