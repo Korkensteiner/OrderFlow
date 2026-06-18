@@ -1,18 +1,26 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
-import 'package:crypto/crypto.dart';
-import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
+import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:http/http.dart' as http;
 
 import '../../features/settings/providers/settings_provider.dart';
 import '../../shared/constants/onedrive_auth_config.dart';
 
 class OneDriveBackupService {
-  OneDriveBackupService({http.Client? client}) : _client = client ?? http.Client();
+  OneDriveBackupService({http.Client? client})
+    : _client = client ?? http.Client();
 
   static const _graphBaseUrl = 'https://graph.microsoft.com/v1.0';
+  static const _issuer =
+      'https://login.microsoftonline.com/${OneDriveAuthConfig.tenant}/v2.0';
+  static const _scopes = [
+    'openid',
+    'profile',
+    'offline_access',
+    'Files.ReadWrite.AppFolder',
+  ];
+  static final _appAuth = FlutterAppAuth();
   final http.Client _client;
 
   Future<void> signIn(SettingsProvider settings) async {
@@ -22,58 +30,23 @@ class OneDriveBackupService {
       );
     }
 
-    final verifier = _randomString(64);
-    final challenge = _buildCodeChallenge(verifier);
-    final state = _randomString(24);
-    final authorizeUrl = Uri.https(
-      'login.microsoftonline.com',
-      '/${OneDriveAuthConfig.tenant}/oauth2/v2.0/authorize',
-      {
-        'client_id': OneDriveAuthConfig.clientId,
-        'response_type': 'code',
-        'redirect_uri': OneDriveAuthConfig.redirectUri,
-        'response_mode': 'query',
-        'scope': 'offline_access Files.ReadWrite.AppFolder',
-        'code_challenge': challenge,
-        'code_challenge_method': 'S256',
-        'state': state,
-      },
-    ).toString();
-
-    final callback = await FlutterWebAuth2.authenticate(
-      url: authorizeUrl,
-      callbackUrlScheme: Uri.parse(OneDriveAuthConfig.redirectUri).scheme,
-    );
-    final uri = Uri.parse(callback);
-    if (uri.queryParameters['state'] != state) {
-      throw StateError('OneDrive-Login konnte nicht validiert werden.');
-    }
-    final code = uri.queryParameters['code'];
-    if (code == null || code.isEmpty) {
-      throw StateError('OneDrive-Login wurde ohne Autorisierungscode beendet.');
-    }
-
-    final tokenResponse = await _client.post(
-      Uri.https(
-        'login.microsoftonline.com',
-        '/${OneDriveAuthConfig.tenant}/oauth2/v2.0/token',
+    final response = await _appAuth.authorizeAndExchangeCode(
+      AuthorizationTokenRequest(
+        OneDriveAuthConfig.clientId,
+        OneDriveAuthConfig.redirectUri,
+        issuer: _issuer,
+        scopes: _scopes,
       ),
-      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-      body: {
-        'client_id': OneDriveAuthConfig.clientId,
-        'grant_type': 'authorization_code',
-        'code': code,
-        'redirect_uri': OneDriveAuthConfig.redirectUri,
-        'code_verifier': verifier,
-      },
     );
-    if (tokenResponse.statusCode < 200 || tokenResponse.statusCode >= 300) {
-      throw StateError('OneDrive-Token konnte nicht geladen werden.');
+    if (response == null) {
+      throw StateError('OneDrive-Login wurde abgebrochen.');
     }
-    final json = Map<String, Object?>.from(
-      jsonDecode(tokenResponse.body) as Map,
+    await _storeTokenValues(
+      settings,
+      accessToken: response.accessToken,
+      refreshToken: response.refreshToken,
+      expiresAt: response.accessTokenExpirationDateTime,
     );
-    await _storeTokenResponse(settings, json);
   }
 
   Future<DateTime?> remoteBackupModifiedAt(SettingsProvider settings) async {
@@ -95,7 +68,10 @@ class OneDriveBackupService {
     return value == null ? null : DateTime.parse(value).toLocal();
   }
 
-  Future<void> uploadBackup(File localDatabaseFile, SettingsProvider settings) async {
+  Future<void> uploadBackup(
+    File localDatabaseFile,
+    SettingsProvider settings,
+  ) async {
     final token = await _ensureAccessToken(settings);
     final bytes = await localDatabaseFile.readAsBytes();
     final response = await _client.put(
@@ -113,7 +89,10 @@ class OneDriveBackupService {
     }
   }
 
-  Future<void> downloadBackupTo(String targetPath, SettingsProvider settings) async {
+  Future<void> downloadBackupTo(
+    String targetPath,
+    SettingsProvider settings,
+  ) async {
     final token = await _ensureAccessToken(settings);
     final response = await _client.get(
       Uri.parse(
@@ -122,7 +101,9 @@ class OneDriveBackupService {
       headers: {'Authorization': 'Bearer $token'},
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw HttpException('OneDrive-Backup konnte nicht heruntergeladen werden.');
+      throw HttpException(
+        'OneDrive-Backup konnte nicht heruntergeladen werden.',
+      );
     }
     final file = File(targetPath);
     await file.parent.create(recursive: true);
@@ -149,27 +130,24 @@ class OneDriveBackupService {
     if (refreshToken == null || refreshToken.isEmpty) {
       throw StateError('OneDrive-Refresh-Token fehlt.');
     }
-    final tokenResponse = await _client.post(
-      Uri.https(
-        'login.microsoftonline.com',
-        '/${OneDriveAuthConfig.tenant}/oauth2/v2.0/token',
+    final tokenResponse = await _appAuth.token(
+      TokenRequest(
+        OneDriveAuthConfig.clientId,
+        OneDriveAuthConfig.redirectUri,
+        issuer: _issuer,
+        refreshToken: refreshToken,
+        scopes: _scopes,
       ),
-      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-      body: {
-        'client_id': OneDriveAuthConfig.clientId,
-        'grant_type': 'refresh_token',
-        'refresh_token': refreshToken,
-        'redirect_uri': OneDriveAuthConfig.redirectUri,
-        'scope': 'offline_access Files.ReadWrite.AppFolder',
-      },
     );
-    if (tokenResponse.statusCode < 200 || tokenResponse.statusCode >= 300) {
+    if (tokenResponse == null) {
       throw StateError('OneDrive-Token konnte nicht erneuert werden.');
     }
-    final json = Map<String, Object?>.from(
-      jsonDecode(tokenResponse.body) as Map,
+    await _storeTokenValues(
+      settings,
+      accessToken: tokenResponse.accessToken,
+      refreshToken: tokenResponse.refreshToken ?? refreshToken,
+      expiresAt: tokenResponse.accessTokenExpirationDateTime,
     );
-    await _storeTokenResponse(settings, json);
     final renewedToken = settings.oneDriveAccessToken;
     if (renewedToken == null || renewedToken.isEmpty) {
       throw StateError('OneDrive-Access-Token fehlt.');
@@ -177,36 +155,23 @@ class OneDriveBackupService {
     return renewedToken;
   }
 
-  Future<void> _storeTokenResponse(
-    SettingsProvider settings,
-    Map<String, Object?> json,
-  ) async {
-    final accessToken = json['access_token'] as String?;
-    final refreshToken = json['refresh_token'] as String?;
-    final expiresIn = int.tryParse('${json['expires_in'] ?? 0}') ?? 0;
+  Future<void> _storeTokenValues(
+    SettingsProvider settings, {
+    required String? accessToken,
+    required String? refreshToken,
+    required DateTime? expiresAt,
+  }) async {
     if (accessToken == null ||
         accessToken.isEmpty ||
         refreshToken == null ||
-        refreshToken.isEmpty) {
+        refreshToken.isEmpty ||
+        expiresAt == null) {
       throw StateError('OneDrive-Tokenantwort ist unvollstaendig.');
     }
     await settings.updateOneDriveSession(
       accessToken: accessToken,
       refreshToken: refreshToken,
-      expiresAt: DateTime.now().add(Duration(seconds: expiresIn)),
+      expiresAt: expiresAt,
     );
-  }
-
-  String _buildCodeChallenge(String verifier) {
-    final digest = sha256.convert(utf8.encode(verifier));
-    return base64UrlEncode(digest.bytes).replaceAll('=', '');
-  }
-
-  String _randomString(int length) {
-    const chars =
-        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
-    final random = Random.secure();
-    return List.generate(length, (_) => chars[random.nextInt(chars.length)])
-        .join();
   }
 }
