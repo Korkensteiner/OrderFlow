@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../shared/constants/server_constants.dart';
@@ -20,6 +19,11 @@ class SettingsProvider extends ChangeNotifier {
   static const _themeModeKey = 'theme_mode';
   static const _categoryColorPrefix = 'category_color_';
   static const _currentEventIdKey = 'current_event_id';
+  static const _oneDriveAccessTokenKey = 'onedrive_access_token';
+  static const _oneDriveRefreshTokenKey = 'onedrive_refresh_token';
+  static const _oneDriveTokenExpiresAtKey = 'onedrive_token_expires_at';
+  static const _backupLastModeKey = 'backup_last_mode';
+  static const _backupLastAtKey = 'backup_last_at';
 
   final SettingsRepository _repository;
   AppMode _mode = AppMode.host;
@@ -28,6 +32,11 @@ class SettingsProvider extends ChangeNotifier {
   String _accessToken = '';
   ThemeMode _themeMode = ThemeMode.system;
   String? _currentEventId;
+  String? _oneDriveAccessToken;
+  String? _oneDriveRefreshToken;
+  DateTime? _oneDriveAccessTokenExpiresAt;
+  String? _lastBackupMode;
+  DateTime? _lastBackupAt;
   Map<ProductCategory, int> _categoryColorValues = Map.of(
     ProductColorPalette.categoryDefaults,
   );
@@ -38,6 +47,13 @@ class SettingsProvider extends ChangeNotifier {
   String get accessToken => _accessToken;
   ThemeMode get themeMode => _themeMode;
   String? get currentEventId => _currentEventId;
+  String? get oneDriveAccessToken => _oneDriveAccessToken;
+  String? get oneDriveRefreshToken => _oneDriveRefreshToken;
+  DateTime? get oneDriveAccessTokenExpiresAt => _oneDriveAccessTokenExpiresAt;
+  bool get hasOneDriveSession =>
+      _oneDriveRefreshToken != null && _oneDriveRefreshToken!.isNotEmpty;
+  String? get lastBackupMode => _lastBackupMode;
+  DateTime? get lastBackupAt => _lastBackupAt;
   Map<ProductCategory, int> get categoryColorValues =>
       Map.unmodifiable(_categoryColorValues);
 
@@ -54,6 +70,11 @@ class SettingsProvider extends ChangeNotifier {
     final storedToken = settings[_tokenKey];
     final storedThemeMode = settings[_themeModeKey];
     final storedCurrentEventId = settings[_currentEventIdKey];
+    final storedOneDriveAccessToken = settings[_oneDriveAccessTokenKey];
+    final storedOneDriveRefreshToken = settings[_oneDriveRefreshTokenKey];
+    final storedOneDriveTokenExpiresAt = settings[_oneDriveTokenExpiresAtKey];
+    final storedBackupLastMode = settings[_backupLastModeKey];
+    final storedBackupLastAt = settings[_backupLastAtKey];
 
     if (storedMode != null) {
       _mode = AppMode.values.firstWhere(
@@ -80,6 +101,15 @@ class SettingsProvider extends ChangeNotifier {
       );
     }
     _currentEventId = storedCurrentEventId;
+    _oneDriveAccessToken = storedOneDriveAccessToken;
+    _oneDriveRefreshToken = storedOneDriveRefreshToken;
+    _oneDriveAccessTokenExpiresAt = storedOneDriveTokenExpiresAt == null
+        ? null
+        : DateTime.tryParse(storedOneDriveTokenExpiresAt);
+    _lastBackupMode = storedBackupLastMode;
+    _lastBackupAt = storedBackupLastAt == null
+        ? null
+        : DateTime.tryParse(storedBackupLastAt);
     _categoryColorValues = {
       for (final category in ProductCategory.values)
         category:
@@ -125,6 +155,47 @@ class SettingsProvider extends ChangeNotifier {
     await _repository.setValue(
       '$_categoryColorPrefix${category.name}',
       colorValue.toString(),
+    );
+    notifyListeners();
+  }
+
+  Future<void> updateOneDriveSession({
+    required String accessToken,
+    required String refreshToken,
+    required DateTime expiresAt,
+  }) async {
+    _oneDriveAccessToken = accessToken;
+    _oneDriveRefreshToken = refreshToken;
+    _oneDriveAccessTokenExpiresAt = expiresAt;
+    await _repository.setValue(_oneDriveAccessTokenKey, accessToken);
+    await _repository.setValue(_oneDriveRefreshTokenKey, refreshToken);
+    await _repository.setValue(
+      _oneDriveTokenExpiresAtKey,
+      expiresAt.toIso8601String(),
+    );
+    notifyListeners();
+  }
+
+  Future<void> clearOneDriveSession() async {
+    _oneDriveAccessToken = null;
+    _oneDriveRefreshToken = null;
+    _oneDriveAccessTokenExpiresAt = null;
+    await _repository.setValue(_oneDriveAccessTokenKey, '');
+    await _repository.setValue(_oneDriveRefreshTokenKey, '');
+    await _repository.setValue(_oneDriveTokenExpiresAtKey, '');
+    notifyListeners();
+  }
+
+  Future<void> updateBackupState({
+    required String lastBackupMode,
+    required DateTime lastBackupAt,
+  }) async {
+    _lastBackupMode = lastBackupMode;
+    _lastBackupAt = lastBackupAt;
+    await _repository.setValue(_backupLastModeKey, lastBackupMode);
+    await _repository.setValue(
+      _backupLastAtKey,
+      lastBackupAt.toIso8601String(),
     );
     notifyListeners();
   }

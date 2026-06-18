@@ -41,9 +41,7 @@ class DatabaseService {
 
     final factory = _databaseFactory;
 
-    final databasesPath = await factory.getDatabasesPath();
-    final databasePath =
-        _databasePath ?? path.join(databasesPath, _databaseName);
+    final databasePath = await resolveDatabasePath();
     _database = await factory.openDatabase(
       databasePath,
       options: sqflite.OpenDatabaseOptions(
@@ -86,6 +84,12 @@ class DatabaseService {
     return _database!;
   }
 
+  Future<String> resolveDatabasePath() async {
+    final factory = _databaseFactory;
+    final databasesPath = await factory.getDatabasesPath();
+    return _databasePath ?? path.join(databasesPath, _databaseName);
+  }
+
   sqflite.DatabaseFactory get _databaseFactory {
     if (!_useFfi &&
         (Platform.isAndroid || Platform.isIOS || Platform.isMacOS)) {
@@ -102,6 +106,38 @@ class DatabaseService {
   Future<void> close() async {
     await _database?.close();
     _database = null;
+  }
+
+  Future<T> withClosedDatabase<T>(
+    Future<T> Function(String databasePath) action,
+  ) async {
+    final wasOpen = isOpen;
+    if (wasOpen) {
+      await close();
+    }
+    try {
+      final databasePath = await resolveDatabasePath();
+      return await action(databasePath);
+    } finally {
+      if (wasOpen) {
+        await open();
+      }
+    }
+  }
+
+  Future<void> replaceWithFile(String sourcePath) async {
+    await withClosedDatabase((databasePath) async {
+      final sourceFile = File(sourcePath);
+      if (!await sourceFile.exists()) {
+        throw StateError('Backup file does not exist: $sourcePath');
+      }
+      final targetFile = File(databasePath);
+      await targetFile.parent.create(recursive: true);
+      if (await targetFile.exists()) {
+        await targetFile.delete();
+      }
+      await sourceFile.copy(databasePath);
+    });
   }
 
   Future<int> insert(String table, Map<String, Object?> values) async {

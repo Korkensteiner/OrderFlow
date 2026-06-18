@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/database/database_service.dart';
+import '../../../core/services/backup_service.dart';
 import '../../../shared/constants/product_color_palette.dart';
 import '../../../shared/constants/routes.dart';
 import '../../../shared/enums/app_mode.dart';
@@ -15,6 +17,9 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  final _backupService = BackupService();
+  bool _isBackupBusy = false;
+
   @override
   void initState() {
     super.initState();
@@ -81,6 +86,65 @@ class _SettingsPageState extends State<SettingsPage> {
                     settings.update(themeMode: mode);
                   }
                 },
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Backups',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        settings.hasOneDriveSession
+                            ? 'OneDrive ist verbunden.'
+                            : 'OneDrive ist nicht verbunden. Backups werden lokal auf dem Geraet abgelegt.',
+                      ),
+                      if (settings.lastBackupAt != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Letztes Backup: ${settings.lastBackupAt!.toLocal()}',
+                        ),
+                        if (settings.lastBackupMode != null)
+                          Text('Modus: ${settings.lastBackupMode}'),
+                      ],
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          FilledButton(
+                            onPressed: _isBackupBusy
+                                ? null
+                                : () => _connectOneDrive(settings),
+                            child: Text(
+                              settings.hasOneDriveSession
+                                  ? 'OneDrive neu verbinden'
+                                  : 'Mit OneDrive verbinden',
+                            ),
+                          ),
+                          OutlinedButton(
+                            onPressed: _isBackupBusy
+                                ? null
+                                : () => _backupNow(settings),
+                            child: const Text('Jetzt sichern'),
+                          ),
+                          if (settings.hasOneDriveSession)
+                            TextButton(
+                              onPressed: _isBackupBusy
+                                  ? null
+                                  : () => _disconnectOneDrive(settings),
+                              child: const Text('OneDrive trennen'),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               Text(
@@ -156,6 +220,73 @@ class _SettingsPageState extends State<SettingsPage> {
         },
       ),
     );
+  }
+
+  Future<void> _connectOneDrive(SettingsProvider settings) async {
+    await _runBackupAction(() async {
+      await _backupService.connectOneDrive(settings);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('OneDrive wurde verbunden.')),
+      );
+    });
+  }
+
+  Future<void> _disconnectOneDrive(SettingsProvider settings) async {
+    await _runBackupAction(() async {
+      await _backupService.disconnectOneDrive(settings);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('OneDrive wurde getrennt.')),
+      );
+    });
+  }
+
+  Future<void> _backupNow(SettingsProvider settings) async {
+    await _runBackupAction(() async {
+      await _backupService.backupNow(
+        settings: settings,
+        database: DatabaseService(),
+      );
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            settings.hasOneDriveSession
+                ? 'Backup wurde ausgefuehrt. Bei OneDrive-Problemen bleibt die lokale Sicherung erhalten.'
+                : 'Backup wurde lokal auf dem Geraet gespeichert.',
+          ),
+        ),
+      );
+    });
+  }
+
+  Future<void> _runBackupAction(Future<void> Function() action) async {
+    setState(() {
+      _isBackupBusy = true;
+    });
+    try {
+      await action();
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Backup-Aktion fehlgeschlagen: $error')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isBackupBusy = false;
+        });
+      }
+    }
   }
 }
 

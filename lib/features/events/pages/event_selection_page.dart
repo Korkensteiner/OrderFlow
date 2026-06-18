@@ -102,11 +102,13 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
   }
 
   Future<void> _continueToCashRegister() async {
-    await context.read<OrderProvider>().load();
-    context.read<CartProvider>().clear();
+    final orderProvider = context.read<OrderProvider>();
+    final cartProvider = context.read<CartProvider>();
+    await orderProvider.load();
     if (!mounted) {
       return;
     }
+    cartProvider.clear();
     Navigator.pushNamedAndRemoveUntil(
       context,
       Routes.cashRegister,

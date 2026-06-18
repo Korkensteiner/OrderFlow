@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/database/database_service.dart';
+import '../../../core/services/backup_service.dart';
 import '../../../core/server/local_server.dart';
 import '../../../shared/constants/routes.dart';
 import '../../events/providers/event_provider.dart';
@@ -24,6 +24,7 @@ class CashRegisterStartupPage extends StatefulWidget {
 }
 
 class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
+  final _backupService = BackupService();
   double _progress = 0;
   String _message = 'System wird gestartet...';
   bool _hasError = false;
@@ -50,6 +51,13 @@ class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
       await _runStep('Einstellungen werden geladen...', 0.35, () async {
         await settingsProvider.load();
       });
+      await _runStep('Backups werden geprueft...', 0.4, () async {
+        await _backupService.restoreLatestAvailable(
+          settings: settingsProvider,
+          database: database,
+        );
+        await settingsProvider.load();
+      });
       await _runStep('Produkt-Repository wird initialisiert...', 0.45, () {
         productProvider.initialize(ProductRepository(database: database));
       });
@@ -68,15 +76,19 @@ class _CashRegisterStartupPageState extends State<CashRegisterStartupPage> {
         return eventProvider.loadEvents();
       });
       await _runStep('Produkte werden geladen...', 0.8, () {
-        return productProvider.loadTestProducts().then((_) {
-          return productProvider.loadProducts();
-        });
+        return productProvider.loadProducts();
       });
       await _runStep('Auftraege werden geladen...', 0.95, () async {
         if (eventProvider.currentEventId == null) {
           return;
         }
         await orderProvider.load();
+      });
+      await _runStep('Backup wird aktualisiert...', 0.98, () async {
+        await _backupService.backupNow(
+          settings: settingsProvider,
+          database: database,
+        );
       });
       await _runStep('Lokaler Server wird gestartet...', 1, () {
         return LocalServer().start(

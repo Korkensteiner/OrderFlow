@@ -270,7 +270,7 @@ class _CocktailBarPageState extends State<CocktailBarPage> {
                       if (!wide) {
                         return ListView(
                           children: [
-                            if (header != null) header,
+                            if (header case final header?) header,
                             for (var index = 0;
                                 index < visibleStatuses.length;
                                 index++) ...[
@@ -289,7 +289,7 @@ class _CocktailBarPageState extends State<CocktailBarPage> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (header != null) header,
+                          if (header case final header?) header,
                           Expanded(
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,

@@ -259,7 +259,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
     if (cents == null || cents <= 0) {
       return '0.00 EUR';
     }
-    return _formatPrice(cents).replaceAll('.', ',') + ' EUR';
+    return '${_formatPrice(cents).replaceAll('.', ',')} EUR';
   }
 
   String _buildUniqueId(List<Product> products, String baseId) {
